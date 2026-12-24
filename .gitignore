@@ -1,0 +1,9 @@
+# Only on this PC: chats, screenshots, memory, browser profile
+/data/
+/models/
+/runtime/
+/.claude/
+__pycache__/
+*.pyc
+*.log
+.env*

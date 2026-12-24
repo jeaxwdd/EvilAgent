@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evil Agent Setup</title>
+<link rel="icon" href="/icon.ico">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/setup.css">
+</head>
+<body>
+<canvas id="embers" aria-hidden="true"></canvas>
+<main>
+  <div class="stage"><div class="halo"></div><svg id="imp"></svg><div class="floor"></div></div>
+  <h1 id="title"></h1>
+  <p id="lead"></p>
+  <div id="meter" role="progressbar" aria-labelledby="title" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+  <button id="go" class="main-btn" disabled></button>
+</main>
+<label class="lang" id="langbox"><span id="langname"></span><select id="lang"></select></label>
+
+<p class="credit" id="credit"></p>
+<ol id="steps"></ol>
+<p id="live" aria-live="polite" class="sr"></p>
+<script src="/base.js"></script>
+<script src="/setup.js"></script>
+</body>
+</html>

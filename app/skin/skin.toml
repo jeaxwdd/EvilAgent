@@ -1,0 +1,9 @@
+fps = 1
+
+[states]
+idle = 'idle.png'
+listening = 'listening.png'
+thinking = 'thinking.png'
+acting = 'acting.png'
+confirm = 'confirm.png'
+done = 'done.png'

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evil Agent</title>
+<link rel="icon" href="/icon.ico">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/chat.css">
+</head>
+<body>
+<aside id="side">
+  <div class="brand"><svg id="logo"></svg><b>Evil Agent</b></div>
+  <button id="new" class="newbtn" data-icon="plus" data-t="c_new"></button>
+  <input id="find" type="search" autocomplete="off" data-a="c_find">
+  <nav id="chats" data-a="c_chats"></nav>
+  <button id="settings" class="model-btn"><span class="lamp"></span><span class="mtext"><b data-t="c_settings"></b><span id="mkind"></span></span></button>
+  <p class="credit" id="credit"></p>
+</aside>
+<main>
+  <header>
+    <button id="menu" class="icon-btn" data-icon="menu" data-a="c_chats" aria-expanded="false"></button>
+    <h2 id="ctitle"></h2>
+    <button id="rename" class="icon-btn" data-icon="edit" data-a="c_rename" hidden></button>
+    <button id="export" class="icon-btn" data-icon="save" data-a="c_export" hidden></button>
+    <span id="status" role="status"></span>
+  </header>
+  <div id="scroll" tabindex="-1">
+    <div id="empty">
+      <svg id="imp"></svg>
+      <h1 id="hello" data-t="c_hello"></h1>
+      <p data-t="c_empty"></p>
+      <div id="ideas"></div>
+    </div>
+    <div id="log"></div>
+  </div>
+  <button id="bottom" class="icon-btn" data-icon="down" data-a="c_down" hidden></button>
+  <form id="form">
+    <ul id="slash" role="listbox" data-a="g_cmds" hidden></ul>
+    <div class="dock">
+      <div id="files"></div>
+      <textarea id="text" rows="1" data-a="c_write" aria-controls="slash" aria-autocomplete="list"></textarea>
+      <div class="bar">
+        <button type="button" id="addfile" class="icon-btn" data-icon="file" data-a="c_addfile"></button>
+        <button type="button" id="adddir" class="icon-btn" data-icon="folder" data-a="c_adddir"></button>
+        <select id="mode" class="mode" data-a="o_mode"></select>
+        <button type="button" id="mic" class="icon-btn" data-icon="mic" data-a="c_mic" aria-pressed="false"></button>
+        <button id="send"></button>
+      </div>
+    </div>
+  </form>
+</main>
+<dialog id="lab" aria-labelledby="labt">
+  <div class="labhead"><h2 id="labt" data-t="c_settings"></h2><button id="labx" class="icon-btn" data-icon="x" data-a="c_close"></button></div>
+  <div class="lab">
+    <div class="tabs" role="tablist" aria-labelledby="labt" aria-orientation="vertical">
+      <button role="tab" id="tab-general" data-icon="face" data-t="g_general"></button>
+      <button role="tab" id="tab-memory" data-icon="user" data-t="g_memory"></button>
+      <button role="tab" id="tab-screen" data-icon="pointer" data-t="g_screen"></button>
+      <button role="tab" id="tab-cmds" data-icon="bolt" data-t="g_cmds"></button>
+      <button role="tab" id="tab-model" data-icon="brain" data-t="g_model"></button>
+      <button role="tab" id="tab-look" data-icon="edit" data-t="g_look"></button>
+      <button role="tab" id="tab-data" data-icon="folder" data-t="g_data"></button>
+      <button role="tab" id="tab-about" data-icon="chip" data-t="g_about"></button>
+    </div>
+    <div class="panes">
+      <section role="tabpanel" id="pane-general" aria-labelledby="tab-general">
+        <label class="row"><b data-t="o_lang"></b><select id="lang"></select></label>
+        <label class="row"><b data-t="o_reply"></b><select id="reply"></select></label>
+        <label class="row wide"><b data-t="o_note"></b><span data-t="o_notenote"></span><textarea id="note" rows="4" maxlength="1000"></textarea></label>
+      </section>
+      <section role="tabpanel" id="pane-memory" aria-labelledby="tab-memory">
+        <p data-t="m_note"></p>
+        <form id="memadd"><input id="memtext" maxlength="300" autocomplete="off" data-a="m_ph"><button class="quiet-btn" data-t="m_add"></button></form>
+        <ul id="mems" class="mems"></ul>
+        <div class="memgo"><button id="rescan" class="quiet-btn" data-t="m_rescan"></button><button id="memclear" class="quiet-btn" data-t="m_clear"></button></div>
+      </section>
+      <section role="tabpanel" id="pane-screen" aria-labelledby="tab-screen">
+        <label class="row"><b data-t="o_mode"></b><select id="mode2"></select><span data-t="o_modenote"></span></label>
+        <label class="row"><b data-t="o_quick"></b><input type="checkbox" id="quick" role="switch"><span data-t="o_quicknote"></span></label>
+        <label class="row"><b data-t="o_web"></b><input type="checkbox" id="web" role="switch"><span data-t="o_webnote"></span></label>
+        <label class="row"><b data-t="o_browser"></b><select id="browser"></select><span data-t="o_browsernote"></span></label>
+        <p class="when" data-t="o_deskwhen"></p>
+      </section>
+      <section role="tabpanel" id="pane-cmds" aria-labelledby="tab-cmds">
+        <p data-t="g_cmdnote"></p>
+        <div id="cmds"></div>
+        <p data-t="g_hotkey"></p>
+      </section>
+      <section role="tabpanel" id="pane-model" aria-labelledby="tab-model">
+        <label class="row"><b data-t="o_idle"></b><select id="idle"></select><span data-t="o_idlenote"></span></label>
+        <label class="row"><b data-t="o_heretic"></b><input type="checkbox" id="useh" role="switch"><span id="hnote"></span></label>
+        <details id="make">
+          <summary data-t="o_make"></summary>
+          <p id="makenote"></p>
+          <label class="trials"><span data-t="o_trials"></span> <input id="trials" type="number" min="3" max="200" value="12"></label>
+          <div id="hbar" hidden><i></i></div>
+          <p id="hphase" role="status"></p>
+          <div class="labgo"><button id="hstart" class="main-btn" data-t="o_start"></button><button id="hstop" class="quiet-btn" data-t="o_cancel" hidden></button></div>
+          <pre id="hlog" hidden></pre>
+        </details>
+      </section>
+      <section role="tabpanel" id="pane-look" aria-labelledby="tab-look">
+        <fieldset class="sizes"><legend data-t="o_size"></legend>
+          <label><input type="radio" name="size" value="s"><span class="s" data-t="o_small"></span></label>
+          <label><input type="radio" name="size" value="m"><span class="m" data-t="o_normal"></span></label>
+          <label><input type="radio" name="size" value="l"><span class="l" data-t="o_large"></span></label>
+        </fieldset>
+      </section>
+      <section role="tabpanel" id="pane-data" aria-labelledby="tab-data">
+        <p data-t="d_local"></p>
+        <div class="row"><b id="nshots"></b><button id="delshots" class="quiet-btn" data-t="d_delshots"></button></div>
+        <div class="row"><b id="nchats"></b><button id="delchats" class="quiet-btn" data-t="d_delchats"></button></div>
+        <div class="row"><b id="where"></b><button id="folder" class="quiet-btn" data-t="d_folder"></button></div>
+      </section>
+      <section role="tabpanel" id="pane-about" aria-labelledby="tab-about"><dl id="facts"></dl></section>
+    </div>
+  </div>
+</dialog>
+<dialog id="meet" aria-labelledby="meett">
+  <div class="scene" aria-hidden="true"><svg id="meetimp"></svg><i class="beam"></i></div>
+  <h2 id="meett"></h2>
+  <p id="meets" role="status"></p>
+  <ol id="meetbar" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+  <ul id="meetfacts" class="mems" hidden></ul>
+  <p id="meetsafe" data-t="m_safe"></p>
+  <div class="memgo"><button id="meetskip" class="quiet-btn" data-t="m_skip"></button><button id="meetgo" class="main-btn" data-t="m_go" hidden></button></div>
+</dialog>
+<div id="drop" hidden><b data-t="c_drop"></b></div>
+<div id="toast" role="alert" hidden></div>
+<script src="/base.js"></script>
+<script src="/markdown.js"></script>
+<script src="/chat.js"></script>
+</body>
+</html>

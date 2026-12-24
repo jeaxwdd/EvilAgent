@@ -1,0 +1,78 @@
+:root {
+  --night: #190a1f;
+  --ground: #24102b;
+  --raise: #351a3d;
+  --lift: #472551;
+  --edge: #5c3567;
+  --ink: #fbf0f7;
+  --soft: #d8bfd6;
+  --dim: #b093b1;
+  --sulphur: #ffd23f;
+  --amber: #ff9f45;
+  --ember: #ff6b6b;
+  --moss: #8fdc97;
+  --sky: #9cc4ff;
+  --display: Bahnschrift, "Segoe UI Semibold", "Segoe UI", sans-serif;
+  --mono: "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+  --spring: cubic-bezier(.2, 1.3, .4, 1);
+  --out: cubic-bezier(.2, .8, .2, 1);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--night); color: var(--ink); font: 15px/1.6 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+[hidden] { display: none !important; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+button:disabled { cursor: default; opacity: .45; }
+:focus-visible { outline: 2px solid var(--sulphur); outline-offset: 2px; }
+::selection { background: var(--sulphur); color: var(--night); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--lift); border-radius: 6px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--edge); }
+.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.main-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; font: 600 18px/1 var(--display); color: #2a1206; padding: 16px 30px 17px; border-radius: 14px;
+  background: linear-gradient(#ffe07a, var(--sulphur) 45%, #ffb52e); box-shadow: inset 0 1px 0 #fff3c4, 0 3px 0 #b8701a, 0 14px 34px -10px rgb(255 178 46 / .55); transition: transform .15s var(--out), box-shadow .15s var(--out), filter .15s; }
+.main-btn:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+.main-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 1px 0 #fff3c4, 0 0 0 #b8701a, 0 6px 16px -8px rgb(255 178 46 / .5); }
+.quiet-btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 10px; background: var(--lift); transition: background .15s; }
+.quiet-btn:hover:not(:disabled) { background: var(--edge); }
+.icon-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--soft); transition: background .15s, color .15s; }
+.icon-btn:hover:not(:disabled) { background: var(--lift); color: var(--ink); }
+
+.credit { margin: 0; font-size: 13px; line-height: 1.5; color: var(--dim); }
+.credit b { font: 400 14px/1 var(--display); color: var(--sulphur); }
+
+/* Karakter. Ruh hâli data-mood ile değişir, --open göz açıklığıdır. */
+.imp { display: block; overflow: visible; }
+.imp .body { transform-origin: 120px 208px; animation: breathe 4.2s ease-in-out infinite; }
+.imp .eye { transform-box: fill-box; transform-origin: 50% 70%; transform: scaleY(var(--open, 1)); transition: transform .5s var(--spring); }
+.imp .pupil { transform: translate(var(--x, 0), var(--y, 0)); transition: transform .16s ease-out; }
+.imp .shut { fill: none; stroke: var(--sulphur); stroke-width: 5; stroke-linecap: round; opacity: 0; transition: opacity .15s; }
+.imp.closed .shut { opacity: 1; }
+.imp.closed .eye { opacity: 0; }
+.imp.blink .eye { transform: scaleY(.06); transition-duration: .07s; }
+.imp .mouth { transition: d .35s var(--out); d: path("M94 170 Q122 186 152 164 Q122 190 94 170"); }
+.imp .fang { transition: opacity .2s, transform .3s var(--spring); transform-box: fill-box; transform-origin: 50% 0; }
+.imp .horn { transform-box: fill-box; transition: transform .5s var(--spring); }
+.imp .horn.l { transform-origin: 90% 100%; } .imp .horn.r { transform-origin: 10% 100%; }
+.imp .cheek { opacity: 0; transition: opacity .3s; }
+.imp[data-mood=sleep] .mouth { d: path("M108 172 Q120 178 132 172 Q120 180 108 172"); }
+.imp[data-mood=sleep] .fang, .imp[data-mood=ask] .fang, .imp[data-mood=sad] .fang, .imp[data-mood=think] .fang { opacity: 0; transform: scaleY(0); }
+.imp[data-mood=sleep] .horn.l { transform: rotate(-9deg); } .imp[data-mood=sleep] .horn.r { transform: rotate(9deg); }
+.imp[data-mood=think] .mouth { d: path("M104 174 Q122 166 142 172 Q122 172 104 174"); }
+.imp[data-mood=ask] .mouth { d: path("M109 172 Q120 156 131 172 Q120 190 109 172"); }
+.imp[data-mood=ask] .horn.l { transform: rotate(7deg); } .imp[data-mood=ask] .horn.r { transform: rotate(-7deg); }
+.imp[data-mood=happy] .mouth { d: path("M84 162 Q120 178 156 162 Q120 214 84 162"); }
+.imp[data-mood=happy] .cheek { opacity: .55; }
+.imp[data-mood=sad] .mouth { d: path("M96 180 Q120 160 144 180 Q120 166 96 180"); }
+.imp[data-mood=sad] .horn.l { transform: rotate(-16deg); } .imp[data-mood=sad] .horn.r { transform: rotate(16deg); }
+.imp.angry .body { animation: rage 1.7s ease-in-out; filter: hue-rotate(38deg) saturate(1.7) brightness(1.08); }
+.imp.angry .eye { transform: scaleY(.55); }
+.imp.angry .mouth { d: path("M82 168 Q120 148 158 168 Q120 214 82 168"); }
+.imp.angry .horn.l { transform: rotate(10deg) scale(1.15); } .imp.angry .horn.r { transform: rotate(-10deg) scale(1.15); }
+@keyframes rage { 0%, 100% { transform: none; } 12% { transform: scale(1.16) rotate(-5deg); } 20%, 36%, 52%, 68% { transform: scale(1.16) translateX(-5px) rotate(4deg); } 28%, 44%, 60%, 76% { transform: scale(1.16) translateX(5px) rotate(-4deg); } }
+@keyframes breathe { 50% { transform: scale(1.012, .982); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

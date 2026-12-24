@@ -1,0 +1,420 @@
+"""Sık kullanılan programların kısa kılavuzu: ne nerede durur, adı ne, kestirmesi ne.
+
+Model bunları ezbere bilmez, işin adı geçen ya da öndeki programın kılavuzu istemine eklenir.
+for_task(iş): plan yapılırken. for_window(başlık, süreç): ekran listesiyle birlikte. same(ad): aynı düğmenin öteki dillerdeki adları.
+"""
+import re
+import sys
+
+# ad: (işte ya da pencere başlığında geçen adlar, süreç adı, kılavuz)
+GUIDES = {
+    "discord": ("discord|dc", "discord", "Discord: the narrow column on the far left holds the server icons. The Discord logo at its very top is the button Direct Messages (Direkt Mesajlar, DM), and it has an address: open discord://-/channels/@me. "
+                "The next column shows the channels of the server, or the people when Direct Messages is open. Message box at the bottom, members on the right, microphone, headphones and settings at the bottom left. "
+                "To write to a person: open discord://-/channels/@me, click the person's name in the list, make sure the window title shows that name, then type into the message box and press enter. A server with a similar name is not the person."),
+    "whatsapp": ("whatsapp|wp", "whatsapp", "WhatsApp: chats are listed on the left with a search box above them, the open chat is on the right with the message box at the bottom. The narrow column on the far left has Chats, Calls, Status and Settings. "
+                 "To write to a person: click the search box, type the name, click the chat, make sure the name is at the top of the chat, type into the message box, press enter."),
+    "telegram": ("telegram", "telegram", "Telegram: chats on the left with the search box above them, menu button at the top left (Settings, Saved Messages), message box at the bottom of the open chat."),
+    "instagram": ("instagram|insta", "", "Instagram: the column on the left has Home, Search, Explore, Reels, Messages, Notifications, Create and Profile. Messages have an address: open https://www.instagram.com/direct/inbox/. The heart under a post likes it."),
+    "x": ("twitter|x com", "", "X (Twitter): the column on the left has Home, Explore, Notifications, Messages and Profile. Addresses: https://x.com/notifications, https://x.com/messages, new post https://x.com/compose/post."),
+    "tiktok": ("tiktok", "", "TikTok: videos in the middle, press down for the next one. Like, comment and share are on the right of the video, search is at the top or on the left."),
+    "spotify": ("spotify", "spotify", "Spotify: search at the top, Your Library (Kitaplığın) on the left, player buttons at the bottom. Addresses: search is open spotify:search:WORDS, Liked Songs (Beğenilen Şarkılar) is open spotify:collection:tracks. "
+                "The round green Play (Çal) button at the top of a list or on a result plays it."),
+    "youtube": ("youtube|yt", "", "YouTube: search box at the top, results are a list of videos. Like and Subscribe (Abone ol) are under the video. Keys on an open video: k play or pause, f full screen, m sound, shift+n next. "
+                "Addresses: search https://www.youtube.com/results?search_query=WORDS, subscriptions https://www.youtube.com/feed/subscriptions, history https://www.youtube.com/feed/history, watch later https://www.youtube.com/playlist?list=WL. Results marked Sponsored are ads."),
+    "netflix": ("netflix", "", "Netflix: first choose the profile. The magnifier at the top right is search, the menu at the top has Series, Films and My List. Play is on the picture of the opened title."),
+    "twitch": ("twitch", "", "Twitch: search box at the top, followed channels on the left, chat on the right with its message box at the bottom."),
+    "gmail": ("gmail", "", "Gmail: Compose (Oluştur) is the button at the top left, folders are under it, search is at the top, click a line to open the mail. A new mail has the boxes To, Subject and the body, Send is at its bottom left. "
+              "Addresses: https://mail.google.com/mail/u/0/#inbox, #sent, #drafts, #spam."),
+    "chatgpt": ("chatgpt", "chatgpt", "ChatGPT: the message box is at the bottom, New chat is at the top left, old chats are listed on the left."),
+    "steam": ("steam", "steam|steamwebhelper", "Steam: tabs at the top are Store, Library (Kütüphane), Community. In the library the games are listed on the left, and the big button of the chosen game is Play (Oyna) or Install (Yükle). "
+              "Addresses: library open steam://open/games, downloads open steam://open/downloads, friends open steam://open/friends, settings open steam://open/settings."),
+    "epic": ("epic games|epic", "epicgameslauncher", "Epic Games: Store and Library are on the left, search is at the top. In the library click a game to start it, the three dots next to its name open its menu (update, manage, uninstall)."),
+    "roblox": ("roblox(?! studio)", "robloxplayer.*", "Roblox: the menu has Home, Charts, Avatar, Friends (or Connect) and More, search is at the top. Click an experience, then its big Play button. "
+               "Addresses: https://www.roblox.com/home, https://www.roblox.com/charts, https://www.roblox.com/my/avatar, https://www.roblox.com/users/friends, search https://www.roblox.com/discover/?Keyword=WORDS. In a game: w a s d walk, space jumps, right mouse button turns the camera, shift runs only if the game has it, "
+               "/ opens the chat, tab the player list, 1 to 9 the items, esc the menu with People, Settings, Respawn and Leave (esc, then l, then enter leaves). Never buy Robux: leave that to the user."),
+    "vscode": ("visual studio code|vs code|vscode", "code", "VS Code: the icons on the far left are Explorer (files), Search, Source Control, Run and Extensions. Keys: ctrl+p opens a file by name, ctrl+shift+p opens every command, ctrl+s saves, f5 runs. The terminal is in the Terminal menu."),
+    "word": ("microsoft word|word", "winword", "Word: tabs (Home, Insert, Layout) at the top with buttons under them, the page is in the middle. After it opens it shows a start page: click Blank document (Boş belge) there before typing. Letter shortcuts differ by language, so click the buttons. f12 is Save As."),
+    "excel": ("excel", "excel", "Excel: the Name Box at the top left goes to a cell: click it, type A1, press enter. Then type the value and press enter. After it opens it shows a start page: click Blank workbook (Boş çalışma kitabı) first. The formula bar is to its right, sheet tabs are at the bottom, f12 is Save As. A formula starts with =."),
+    "powerpoint": ("powerpoint", "powerpnt", "PowerPoint: slides are listed on the left, the open slide is in the middle, New Slide is on the Home tab, pictures and shapes are on the Insert tab. f5 starts the show, esc ends it, f12 is Save As."),
+    "outlook": ("outlook", "outlook|olk", "Outlook: New mail is at the top left, folders on the left, the list in the middle, the open mail on the right. A new mail has To, Subject and the body, Send is next to To or at the top."),
+    "teams": ("teams", "ms-teams|teams", "Teams: the column on the left has Activity, Chat, Teams, Calendar and Calls. Microphone, camera, share and Leave are at the top right in a meeting."),
+    "zoom": ("zoom", "zoom", "Zoom: the home page has New Meeting, Join and Schedule. In a meeting the bar at the bottom has Mute, Video, Share and End. Keys: alt+a microphone, alt+v camera."),
+    "obs": ("obs|obs studio", "obs64|obs32", "OBS: the panels at the bottom are Scenes, Sources, Audio Mixer and Controls. Start Recording (Kaydı Başlat), Start Streaming and Settings are in Controls at the bottom right. The + under Sources adds a source."),
+    "capcut": ("capcut|cap cut", "capcut", "CapCut: the first page has the big New project (Yeni proje) button. In a project: Import (İçe aktar) and the tabs Media, Audio, Text, Effects, Transitions at the top left, preview in the middle, timeline at the bottom, Export (Dışa aktar) at the top right. ctrl+b splits at the playhead, space plays."),
+    "photoshop": ("photoshop", "photoshop", "Photoshop: tools on the left, options of the tool at the top, layers at the bottom right. Keys: v move, b brush, t text, ctrl+t resize, ctrl+z undo."),
+    "blender": ("blender", "blender", "Blender: the 3D view is in the middle, objects are listed at the top right, properties under them. The mouse must be over the 3D view for keys: shift+a add, g move, r rotate, s scale, x delete, tab edit mode, f12 render."),
+    "paint": ("paint", "mspaint", "Paint: tools, shapes and colors are at the top. Choose a tool, then drag on the white canvas. ctrl+z undoes."),
+    "vlc": ("vlc", "vlc", "VLC: player buttons at the bottom, menus at the top (Media opens a file). Keys: space play or pause, f full screen, m sound."),
+    "facebook": ("facebook", "", "Facebook: search is at the top left, Home, Friends, Watch and Groups are in the menu, notifications, Messenger and the account menu are at the top right. Addresses: https://www.facebook.com/messages, https://www.facebook.com/notifications, https://www.facebook.com/marketplace."),
+    "messenger": ("messenger", "messenger", "Messenger: chats and their search box are on the left, the open chat is in the middle with the message box at the bottom. Check the name at the top before you type."),
+    "linkedin": ("linkedin", "", "LinkedIn: search is at the top left, Home, My Network, Jobs, Messaging and Notifications are at the top. Addresses: https://www.linkedin.com/jobs, https://www.linkedin.com/messaging, https://www.linkedin.com/notifications."),
+    "reddit": ("reddit", "", "Reddit: search is at the top, communities are on the left. A community has an address: https://www.reddit.com/r/NAME. The arrows at a post vote, the speech bubble opens the comments."),
+    "pinterest": ("pinterest", "", "Pinterest: search is at the top, address https://www.pinterest.com/search/pins/?q=WORDS. Click a pin to open it, Save is on the pin."),
+    "slack": ("slack", "slack", "Slack: channels and direct messages are on the left, the message box is at the bottom, search is at the top. ctrl+k jumps to a person or channel: type the name, press enter."),
+    "notion": ("notion", "notion", "Notion: pages are listed on the left with Search and New page above them, the page is in the middle. Typing / on the page opens the list of blocks."),
+    "canva": ("canva", "canva", "Canva: Create a design is on the home page. In a design: Templates, Elements, Text and Uploads are on the left, the page is in the middle, Share (with Download in it) is at the top right."),
+    "figma": ("figma", "figma", "Figma: tools are in the bar at the bottom or top, layers on the left, properties on the right. Keys: v move, f frame, r rectangle, t text, ctrl+z undo."),
+    "github": ("github desktop|github", "githubdesktop", "GitHub: a repository has the tabs Code, Issues, Pull requests and Actions. The green Code button has Download ZIP, Releases are on the right. Search address: https://github.com/search?q=WORDS."),
+    "maps": ("google maps|google haritalar|haritalar", "", "Google Maps: search is at the top left, Directions is next to it, zoom buttons are at the bottom right. Addresses: https://www.google.com/maps/search/PLACE and https://www.google.com/maps/dir/FROM/TO."),
+    "translate": ("google translate|google çeviri", "", "Google Translate: the text goes into the left box, the translation is on the right, languages are above the boxes. Address: https://translate.google.com/?sl=auto&tl=LANGUAGECODE&text=WORDS."),
+    "drive": ("google drive|google docs|google dokümanlar|google sheets|google e-tablolar", "", "Google Drive: New is at the top left, search at the top, files in the middle need a double click. Addresses: https://drive.google.com, new document https://docs.new, new sheet https://sheets.new, new slides https://slides.new. Google Docs saves by itself."),
+    "amazon": ("amazon", "", "Amazon: search is at the top, the cart is at the top right, filters are on the left of the results. Results marked Sponsored are ads. Never press Buy Now or place an order: leave that to the user."),
+    "primevideo": ("prime video", "", "Prime Video: search and profile are at the top right, Play or Watch now is on the page of the opened title."),
+    "disney": ("disney plus|disney\\+", "", "Disney+: first choose the profile. Search, Watchlist, Films and Series are in the menu, Play is on the page of the opened title."),
+    "gemini": ("gemini", "", "Gemini: the message box is at the bottom, New chat and old chats are on the left. Address: https://gemini.google.com/app."),
+    "claude": ("claude", "claude", "Claude: the message box is at the bottom or in the middle of a new chat, New chat and old chats are on the left."),
+    "minecraft": ("minecraft", "minecraftlauncher|minecraft", "Minecraft: the launcher lists the editions on the left and has a big green Play button. In the game esc opens the menu, e the inventory, t the chat."),
+    "riot": ("riot client|league of legends|valorant", "riotclientux|riot client|leagueclientux", "Riot: the client lists the games, click one and press Play. In League of Legends and Valorant the Play button is at the top, friends are on the right."),
+    "battlenet": ("battle.?net", "battle.net", "Battle.net: games are at the top or on the left, the big blue button of the chosen game is Play, Install or Update."),
+    "photos": ("fotoğraflar uygulaması|photos app", "photos|microsoft.photos", "Photos: the buttons at the top edit, rotate, delete and print the picture, left and right show the next one, ctrl and the mouse wheel zoom."),
+    "acrobat": ("acrobat|adobe reader", "acrobat|acrord32", "Acrobat Reader: tools are on the left or right, page number and zoom are in a bar. Keys: ctrl+f find, ctrl+p print, ctrl+shift+n go to a page."),
+    "premiere": ("premiere", "adobe premiere pro", "Premiere Pro: the project files are at the bottom left, the timeline at the bottom, the program picture at the top right. Keys: ctrl+i import, ctrl+m export, c cut tool, v selection tool, space plays."),
+    "resolve": ("davinci|resolve", "resolve", "DaVinci Resolve: the pages are at the bottom: Media, Cut, Edit, Fusion, Color, Fairlight, Deliver. Export is the Deliver page. ctrl+b cuts at the playhead, space plays."),
+    "audacity": ("audacity", "audacity", "Audacity: the round red button records, the green one plays, the square stops. ctrl+shift+i imports sound, ctrl+shift+e exports, effects are in the Effect menu."),
+    "gimp": ("gimp", r"gimp.*", "GIMP: tools on the left, layers on the right, the picture in the middle. ctrl+shift+e exports to png or jpg, ctrl+s saves only its own format."),
+    "winrar": ("winrar|7.?zip", "winrar|7zfm", "WinRAR and 7-Zip: the files are in the list, Extract is in the bar at the top, Add makes a new archive."),
+    "robloxstudio": ("roblox studio", "robloxstudiobeta", "Roblox Studio: New and the templates (Baseplate) are on the start page. Explorer and Properties are on the right, the 3D view in the middle, Toolbox has ready models, Select, Move, Scale and Rotate are on the Home tab. Keys: f5 play test, shift+f5 stop, ctrl+s save. Publish to Roblox is in the File menu."),
+    "fortnite": ("fortnite", "fortniteclient.*", "Fortnite: start it from the Epic Games library. The lobby has Play and the choice of the mode next to it, Locker, Shop and Battle Pass are at the top. Keys: m map, tab inventory, esc menu."),
+    "cs2": ("cs2|counter.?strike", "cs2", "Counter-Strike 2: to start the game only open it, nothing to click. Only if the user asks for a match: PLAY at the top of the main menu, choose the mode, GO at the bottom right. INVENTORY is at the top. Keys: b buy menu, tab scores, y chat to all, u chat to the team, esc menu."),
+    "gta": ("gta|grand theft auto", "gta5.*|playgtav", "GTA V: esc opens the pause menu, Online is one of its tabs. Keys: m interaction menu in Online, up arrow phone, t chat, f enter a car."),
+    "fivem": ("fivem", "fivem.*", "FiveM: the start page has Play with the server list and its search box. Click a server, then Connect. Keys: f8 console, t chat, esc menu."),
+    "ets2": ("euro truck|ets ?2|truckersmp", "eurotrucks2", "Euro Truck Simulator 2: the main menu shows the profile, then Continue or Drive. Keys: e start the engine, space parking brake, l lights, m map, f7 services, esc menu."),
+    "rocketleague": ("rocket league", "rocketleague", "Rocket League: Play is the first item of the main menu, then choose the playlist and press Find Match. Garage and Item Shop are in the same menu."),
+    "ea": ("ea app|ea uygulaması", "eadesktop", "EA app: My Collection (Koleksiyonum) with the games is on the left, search at the top. Click a game, then Play or Download."),
+    "ubisoft": ("ubisoft", "upc|ubisoftconnect", "Ubisoft Connect: Games and Store are at the top. Click a game, then Play or Download on its page."),
+    "xbox": ("xbox", "xboxpcapp", "Xbox app: installed games are on the left, Game Pass and My library are in the menu, search at the top. Click a game, then Play or Install. win+g opens the Game Bar over a game, win+alt+r records the game."),
+    "geforcenow": ("geforce now", "geforcenow.*", "GeForce NOW: search is at the top, games are in rows, click a game, then Play."),
+    "wallpaperengine": ("wallpaper engine", "wallpaper32|wallpaper64|ui32", "Wallpaper Engine: Installed, Discover and Workshop are the tabs at the top. Click a wallpaper to use it, its settings are on the right, OK is at the bottom right."),
+    "snapchat": ("snapchat", "", "Snapchat on the web (https://web.snapchat.com): chats are on the left, the open chat with its message box is on the right."),
+    "threads": ("threads", "", "Threads: Home, Search, New post, Activity and Profile are in the bar on the left. Address: https://www.threads.com."),
+    "bluesky": ("bluesky", "", "Bluesky: Home, Explore, Notifications, Chat and Profile are on the left, New Post is under them. Address: https://bsky.app."),
+    "signal": ("signal", "signal", "Signal: chats and their search box are on the left, the message box is at the bottom of the open chat."),
+    "viber": ("viber", "viber", "Viber: chats are on the left with the search box above them, the message box is at the bottom, calls are at the top right of the chat."),
+    "kick": ("kick com|kick\\.com|kick yayın\\w*", "", "Kick: search is at the top, channels are on the left, the chat is on the right. A channel has the address https://kick.com/NAME."),
+    "applemusic": ("apple music", "applemusic", "Apple Music: search and the library are on the left, player buttons at the top or bottom. On the web: https://music.apple.com."),
+    "youtubemusic": ("youtube music|yt music", "", "YouTube Music: Home, Explore and Library are on the left, search at the top, the player at the bottom. Search address: https://music.youtube.com/search?q=WORDS."),
+    "soundcloud": ("soundcloud", "", "SoundCloud: search at the top, the player at the bottom. Search address: https://soundcloud.com/search?q=WORDS. The round orange button plays."),
+    "deezer": ("deezer", "deezer", "Deezer: search at the top, Favorites and playlists on the left, the player at the bottom."),
+    "hbomax": ("hbo max|hbomax|blutv", "", "HBO Max: first choose the profile. Search is at the top right, Play is on the page of the opened title. Address: https://www.hbomax.com."),
+    "crunchyroll": ("crunchyroll", "", "Crunchyroll: search, watchlist and profile are at the top right. Open a series, then click an episode. Search address: https://www.crunchyroll.com/search?q=WORDS."),
+    "trendyol": ("trendyol", "", "Trendyol: search at the top, Sepetim (cart), Favorilerim and Hesabım at the top right, filters on the left of the results. Search address: https://www.trendyol.com/sr?q=WORDS. Never confirm an order: leave that to the user."),
+    "hepsiburada": ("hepsiburada", "", "Hepsiburada: search at the top, Sepetim (cart) and the account at the top right, filters on the left. Search address: https://www.hepsiburada.com/ara?q=WORDS. Never confirm an order: leave that to the user."),
+    "sahibinden": ("sahibinden", "", "sahibinden.com: search at the top, categories on the left, filters on the left of the results. Click a line to open the ad, the seller's box is on the right."),
+    "ebay": ("ebay", "", "eBay: search at the top, filters on the left. Search address: https://www.ebay.com/sch/i.html?_nkw=WORDS. Never bid or buy: leave that to the user."),
+    "aliexpress": ("aliexpress", "", "AliExpress: search at the top, cart and account at the top right. Close the pop-up with its x first. Never place an order: leave that to the user."),
+    "temu": ("temu", "", "Temu: search at the top, cart and account at the top right. Close the pop-ups with their x first. Never place an order: leave that to the user."),
+    "yemeksepeti": ("yemeksepeti", "", "Yemeksepeti: the address comes first, then the restaurants with a search box above them. The cart is on the right. Never confirm an order: leave that to the user."),
+    "booking": ("booking com|booking\\.com", "", "Booking.com: the boxes at the top are place, dates and guests, then Search. Filters are on the left of the results. Never book: leave that to the user."),
+    "edevlet": ("e.?devlet", "", "e-Devlet: open https://www.turkiye.gov.tr. The search box for services is in the middle or at the top, sign-in is at the top right. The user signs in, never type the ID number or password."),
+    "trello": ("trello", "trello", "Trello: a board has lists side by side, Add a card is at the bottom of a list, click a card to open it. Cards are moved by dragging."),
+    "dropbox": ("dropbox", "", "Dropbox: files are in the middle, folders on the left, Create and Upload above the files, search at the top."),
+    "onedrive": ("onedrive", "", "OneDrive: on the PC it is a folder in File Explorer, its cloud icon is in the tray. On the web (https://onedrive.live.com) My files is on the left and the add or upload button at the top."),
+    "onenote": ("onenote", "onenote", "OneNote: notebooks and sections are at the top or left, pages in a list, Add page is above the list. Click anywhere on the page and type."),
+    "calendar": ("google calendar|google takvim", "", "Google Calendar: Create is at the top left, Today and the arrows at the top, the view (day, week, month) at the top right. New event: https://calendar.google.com/calendar/render?action=TEMPLATE&text=WORDS, then Save."),
+    "meet": ("google meet", "", "Google Meet: New meeting and the code box are on https://meet.google.com. In a meeting the bar at the bottom has microphone, camera, share and the red leave button. Keys: ctrl+d microphone, ctrl+e camera."),
+    "googlephotos": ("google photos|google fotoğraflar", "", "Google Photos: search at the top, Photos, Albums and Favorites on the left. Address: https://photos.google.com."),
+    "deepl": ("deepl", "deepl", "DeepL: the text goes into the left box, the translation is on the right, languages are above the boxes."),
+    "wikipedia": ("wikipedia|vikipedi", "", "Wikipedia: search at the top, contents on the left, other languages at the top right. Turkish search address: https://tr.wikipedia.org/w/index.php?search=WORDS, other languages have their own code instead of tr."),
+    "copilot": ("copilot", "copilot|mscopilot", "Copilot: the message box is at the bottom or in the middle, new chat and old chats are on the left. Address: https://copilot.microsoft.com."),
+    "deepseek": ("deepseek", "", "DeepSeek: the message box is in the middle or at the bottom, New chat and old chats are on the left. Address: https://chat.deepseek.com."),
+    "perplexity": ("perplexity", "perplexity", "Perplexity: the question box is in the middle, old threads are on the left. Search address: https://www.perplexity.ai/search?q=WORDS."),
+    "duolingo": ("duolingo", "", "Duolingo: the path of lessons is in the middle, click the current round button, then Start. Check and Continue are at the bottom right. Address: https://www.duolingo.com/learn."),
+    "visualstudio": ("visual studio(?! code)", "devenv", "Visual Studio: Solution Explorer is on the right, the code in the middle, errors and output at the bottom. The green arrow at the top runs. Keys: f5 run, ctrl+shift+b build, f9 breakpoint."),
+    "jetbrains": ("pycharm|intellij|webstorm|rider", "pycharm64|idea64|webstorm64|rider64", "PyCharm and IntelliJ: files are on the left, the code in the middle, the terminal and run window at the bottom, the green Run arrow at the top right. Keys: shift+f10 run, shift twice search everywhere."),
+    "cursor": ("cursor ai|cursor editör\\w*|cursor editor", "cursor", "Cursor: it looks like VS Code: files on the left, the code in the middle, the AI chat on the right. Keys: ctrl+l chat, ctrl+k change the code, ctrl+p open a file."),
+    "androidstudio": ("android studio", "studio64", "Android Studio: files are on the left, the code in the middle, the green Run arrow and the device list at the top. Keys: shift+f10 run."),
+    "unity": ("unity", "unity|unity hub", "Unity: Hierarchy is on the left, Scene and Game in the middle, Inspector on the right, Project and Console at the bottom. The Play button is at the top in the middle. Unity Hub lists the projects, New project is at its top right. Keys: w move, e rotate, r scale, ctrl+p play."),
+    "unreal": ("unreal engine|unreal", "unrealeditor", "Unreal Engine: the viewport is in the middle, Outliner and Details are on the right, the Content Drawer is at the bottom left (ctrl+space). The green Play arrow is at the top. Keys: w move, e rotate, r scale, alt+p play, esc stop."),
+    "godot": ("godot", "godot.*", "Godot: the scene tree is at the top left, files at the bottom left, the Inspector on the right, 2D, 3D and Script at the top in the middle. Keys: f5 run the project, f6 run the scene, f8 stop, ctrl+a add a node."),
+    "notepadpp": ("notepad\\+\\+", r"notepad\+\+", "Notepad++: files are tabs at the top. Keys: ctrl+n new, ctrl+s save, ctrl+f find, ctrl+h replace, ctrl+d copies the line."),
+    "terminal": ("windows terminal|powershell penceresi", "windowsterminal", "Windows Terminal: tabs at the top, the small arrow next to + opens other shells and Settings. Keys: ctrl+shift+t new tab, ctrl+shift+c copy, ctrl+shift+v paste, ctrl+c stops the command."),
+    "illustrator": ("illustrator", "illustrator", "Illustrator: tools on the left, properties and layers on the right. Keys: v selection, a direct selection, p pen, t text, m rectangle, ctrl+z undo. Export is in the File menu."),
+    "aftereffects": ("after effects", "afterfx", "After Effects: the project files are at the top left, the preview in the middle, the timeline at the bottom, effects on the right. Keys: ctrl+n new composition, ctrl+i import, ctrl+m render queue, space plays, p position, s scale, r rotation, t opacity."),
+    "lightroom": ("lightroom", "lightroom.*", "Lightroom: photos are in the middle or in the strip at the bottom, the sliders are on the right. In Classic the modules Library and Develop are at the top right: g grid, d develop, ctrl+shift+e export."),
+    "flstudio": ("fl studio", "fl64|fl", "FL Studio: the browser with the sounds is on the left, play, stop, record and tempo are at the top. Keys: f5 playlist, f6 channel rack, f7 piano roll, f9 mixer, space plays, ctrl+r export to mp3."),
+    "krita": ("krita", "krita", "Krita: tools on the left, brushes, colors and layers on the right, the canvas in the middle. New File is on the start page. Keys: b brush, e eraser mode, [ and ] brush size, ctrl+z undo."),
+    "inkscape": ("inkscape", "inkscape", "Inkscape: tools on the left, colors at the bottom. Keys: s select, r rectangle, b pen, t text, ctrl+shift+e export."),
+    "bandicam": ("bandicam", "bdcam", "Bandicam: choose the area at the top left, the red REC button starts and stops. The key is f12."),
+    "notepad": ("not defteri|notepad(?!\\+)", "notepad", "Notepad: the menu (File, Edit, View) is at the top, the rest is the text. Keys: ctrl+s save, ctrl+f find, ctrl+h replace, ctrl+a select all."),
+    "taskmgr": ("görev yöneticisi|task manager", "taskmgr", "Task Manager: Processes, Performance, Startup and Details are tabs at the top in Windows 10 and icons on the left in Windows 11. Click a program, then End task. In the small view More details is at the bottom left."),
+    "store": ("microsoft store", "winstore.app", "Microsoft Store: search is at the top, Get or Install is on the page of the app, Library with the updates is at the bottom left (in the older version behind the three dots). Never buy: leave that to the user."),
+    "snipping": ("ekran alıntısı|snipping tool", "snippingtool|screenclippinghost", "Snipping Tool: New starts, then drag over the area. win+shift+s does the same without opening it. Save, copy and share are at the top right."),
+    "control": ("denetim masası|control panel", "control", "Control Panel: choose View by: Small icons at the top right to see everything. Programs and Features removes programs, Network and Sharing Center, Sound and Power Options are also here."),
+    "anydesk": ("anydesk", "anydesk", "AnyDesk: this PC's address is at the top left, the box for the other PC's address is next to it, then Connect. Never accept a connection: leave that to the user."),
+    "teamviewer": ("teamviewer", "teamviewer", "TeamViewer: Your ID and the password are under Remote control, the partner's ID goes into the box next to it. Never accept a connection or give the password to someone: leave that to the user."),
+    "qbittorrent": ("qbittorrent|utorrent", "qbittorrent|utorrent", "qBittorrent: the downloads are in the list, the add buttons are at the top left, right click on a line has pause, resume, open folder and remove."),
+    "nvidia": ("nvidia", "nvidia app|nvcplui|nvidia geforce experience", "NVIDIA app: Drivers, Graphics and System are on the left, Download is on the Drivers page. In the NVIDIA Control Panel the pages are on the left (Manage 3D settings, Change resolution), Apply is at the bottom right. alt+z opens the overlay, alt+f9 records."),
+    "amd": ("adrenalin|amd software|radeon", "radeonsoftware", "AMD Software Adrenalin: Home, Gaming, Record & Stream, Performance and Smart Technology are tabs at the top, settings are behind the gear at the top right. alt+r opens it, ctrl+shift+e records."),
+    "armoury": ("armoury crate", "armourycrate", "Armoury Crate: the menu is on the left: home, devices, Aura Sync (lights), scenarios, settings. Performance modes (Silent, Performance, Turbo) are on the home page."),
+    "afterburner": ("msi afterburner|afterburner", "msiafterburner", "MSI Afterburner: sliders for power, clocks and fan are in the middle, the check mark applies, the round arrow resets, the gear opens the settings. Do not change voltage or clocks unless the user gives the values."),
+    "hwinfo": ("hwinfo|hwmonitor|cpu.?z", "hwinfo64|hwmonitor|cpuz.*", "Hardware monitors: HWiNFO and HWMonitor list the sensors with current, minimum and maximum values, CPU-Z has tabs for CPU, Memory and Mainboard. They only show values, there is nothing to press."),
+    "line": ("line uygulaması|line app", "line", "LINE: friends and chats are behind the icons on the far left, the message box is at the bottom of the open chat, enter sends."),
+    "wechat": ("wechat|weixin", "wechat|weixin", "WeChat: the icons on the far left are chats, contacts and favorites, search is above the chat list, the message box is at the bottom right. Sign-in needs the phone: the user does that."),
+    "vk": ("vkontakte|vk com", "", "VK: the menu on the left has Profile, News, Messenger, Friends, Communities and Music. Addresses: https://vk.com/im messages, https://vk.com/feed news."),
+    "tumblr": ("tumblr", "", "Tumblr: the menu is on the left, search at the top. Search address: https://www.tumblr.com/search/WORDS. Under a post are reply, reblog and like."),
+    "quora": ("quora", "", "Quora: search and Add question are at the top. Search address: https://www.quora.com/search?q=WORDS. Upvote and comments are under an answer."),
+    "eksi": ("ekşi ?sözlük|eksi ?sozluk", "", "Ekşi Sözlük: search is at the top, today's topics are on the left. Search address: https://eksisozluk.com/?q=WORDS. The pages of a topic are at its top right."),
+    "patreon": ("patreon", "", "Patreon: Home, Explore, Community and Notifications are on the left. Never join a paid level: leave that to the user."),
+    "medium": ("medium com|medium\\.com", "", "Medium: search and Write are at the top. Search address: https://medium.com/search?q=WORDS. The clapping hands under a story like it."),
+    "n11": ("n11", "", "n11: search at the top, Sepetim (cart) and Hesabım at the top right, filters on the left. Search address: https://www.n11.com/arama?q=WORDS. Never confirm an order: leave that to the user."),
+    "letgo": ("letgo", "", "letgo: search and the place are at the top, categories under them. Click an ad to open it, the message button is on the right of the ad."),
+    "dolap": ("dolap uygulaması|dolap com", "", "Dolap: search at the top, categories under it, the heart on a product adds it to the favorites. Never buy: leave that to the user."),
+    "etsy": ("etsy", "", "Etsy: search at the top, favorites and cart at the top right. Search address: https://www.etsy.com/search?q=WORDS. Never buy: leave that to the user."),
+    "shein": ("shein", "", "SHEIN: search at the top, cart and account at the top right. Close the pop-ups with their x first. Never place an order: leave that to the user."),
+    "airbnb": ("airbnb", "", "Airbnb: the bar at the top has place, dates and guests, then the search button. Filters are above the results, the map on the right. Never book: leave that to the user."),
+    "obilet": ("obilet", "", "obilet: Otobüs, Uçak and Otel are tabs at the top, then Nereden (from), Nereye (to), the date and the search button. Never buy a ticket: leave that to the user."),
+    "akakce": ("akakçe|akakce|cimri", "", "Akakçe and Cimri compare prices: search at the top, the shops with their prices are on the page of the product, cheapest first. Search address: https://www.akakce.com/arama/?q=WORDS."),
+    "tidal": ("tidal", "tidal", "TIDAL: search at the top, My Collection and playlists on the left, player at the bottom."),
+    "plex": ("plex", "plex", "Plex: libraries are on the left, search at the top, Play is on the page of the opened title."),
+    "kodi": ("kodi", "kodi", "Kodi: the main menu is on the left. Keys: arrows move, enter opens, backspace back, space pause, x stop, tab full screen, c menu of the item."),
+    "exxen": ("exxen", "", "Exxen: first choose the profile. The menu is at the top, search at the top right, play is on the page of the opened title. Address: https://www.exxen.com."),
+    "tabii": ("tabii trt|trt tabii|tabii\\.com|tabii com", "", "tabii: first choose the profile. The menu and search are at the top, play is on the page of the opened title. Address: https://www.tabii.com."),
+    "mubi": ("mubi", "", "MUBI: search at the top, the film of the day on the home page, Watch or Play is on the page of the film."),
+    "imdb": ("imdb", "", "IMDb: search at the top, the rating is at the top right of a title's page. Search address: https://www.imdb.com/find/?q=WORDS."),
+    "letterboxd": ("letterboxd", "", "Letterboxd: search at the top right. On a film's page the box on the right has watch, like, watchlist and the stars. Search address: https://letterboxd.com/search/WORDS/."),
+    "itunes": ("itunes", "itunes", "iTunes: Library, For You and Store are tabs at the top, playlists on the left, player at the top. A connected iPhone is a small phone icon at the top left."),
+    "potplayer": ("potplayer", "potplayer.*", "PotPlayer: keys: space pause, enter full screen, left and right skip 5 seconds, up and down volume, m sound, f3 opens a file. Right click opens the full menu."),
+    "stremio": ("stremio", "stremio.*", "Stremio: Board, Discover, Library and Addons are on the left, search at the top."),
+    "genshin": ("genshin|hoyoplay", "hyp|genshinimpact", "Genshin Impact: the HoYoPlay launcher has the big yellow Start Game button at the bottom right. Keys in the game: esc menu, b bag, c characters, m map, j quests, enter chat. Never make a wish or buy: leave that to the user."),
+    "apex": ("apex legends", "r5apex.*", "Apex Legends: the lobby has the mode and Ready at the bottom left, Legends and Loadout are tabs at the top. Keys: tab inventory, m map, esc menu."),
+    "dota2": ("dota", "dota2", "Dota 2: Play Dota is at the bottom right, then the mode and Find Match. Heroes, Store and Watch are at the top. Keys: enter chat to the team, shift+enter chat to all, f9 pause."),
+    "pubg": ("pubg", "tslgame", "PUBG: Play is at the top left of the lobby, the big button at the bottom left starts. Keys: tab inventory, m map, t microphone, esc menu."),
+    "geometrydash": ("geometry dash", "geometrydash", "Geometry Dash: the middle button of the main menu opens the levels, the left one the icons, the right one Create, Search and Saved levels. Keys: space or click jumps, esc pauses."),
+    "warthunder": ("war thunder", "aces|launcher", "War Thunder: the launcher has Play. In the hangar the big To Battle button is at the top in the middle, the mode is next to it, vehicles are in the row at the bottom. Keys: esc menu, m map, enter chat, j held leaves the vehicle."),
+    "terraria": ("terraria", "terraria", "Terraria: Single Player and Multiplayer are in the main menu, then the character, then the world. Keys: esc inventory, m map, enter chat, h heals, 1 to 0 the items."),
+    "amongus": ("among us", "among us", "Among Us: Play has Create Game and Enter Code. In the game: w a s d walk, e use, r report, q kill, tab map."),
+    "gog": ("gog galaxy|gog", "galaxyclient", "GOG Galaxy: Library with all games and Store are on the left. Click a game, then Play or Install."),
+    "curseforge": ("curseforge|modrinth", "curseforge|modrinth app", "CurseForge and Modrinth: choose the game, search mods or modpacks at the top, then Install. Installed profiles are in the library, their button is Play."),
+    "faceit": ("faceit", "faceit|faceitclient", "FACEIT: Play with the queue is on the left, Find match starts it. Friends and party are on the right. Join a queue only if the user asks."),
+    "asana": ("asana", "asana", "Asana: Home, My tasks, Inbox and projects are on the left, Create is at the top left. Click a task, its details open on the right, Mark complete is at the top of them."),
+    "clickup": ("clickup", "clickup", "ClickUp: spaces and lists are on the left, search at the top, the add task button is above the list or at the bottom right."),
+    "jira": ("jira", "", "Jira: projects are on the left, Create is at the top, the board has columns such as To Do, In Progress and Done, a card is moved by dragging or with its status button."),
+    "libreoffice": ("libreoffice", "soffice", "LibreOffice: the start page has Writer, Calc and Impress documents. Menus are at the top. Keys: ctrl+s save, ctrl+shift+s save as, ctrl+p print. Export as PDF is in the File menu."),
+    "thunderbird": ("thunderbird", "thunderbird", "Thunderbird: folders are on the left, the list in the middle, New Message at the top left. Keys: ctrl+n new mail, ctrl+r reply, ctrl+enter sends."),
+    "protonmail": ("proton ?mail", "proton mail", "Proton Mail: New message is at the top left, folders under it, search at the top. Address: https://mail.proton.me."),
+    "obsidian": ("obsidian", "obsidian", "Obsidian: files are on the left, the note in the middle. Keys: ctrl+n new note, ctrl+o open a note by name, ctrl+p all commands, ctrl+e reading view, ctrl+shift+f search in all notes. It saves by itself."),
+    "evernote": ("evernote", "evernote", "Evernote: the create button for a new note is at the top left, search is there too, notes in a list, the open note on the right."),
+    "todoist": ("todoist", "todoist", "Todoist: Add task is at the top left, Inbox, Today and Upcoming are under it. The round box in front of a task finishes it. Key q adds a task."),
+    "miro": ("miro", "miro", "Miro: tools are in the bar on the left, zoom at the bottom right, Share at the top right. Keys: v select, n sticky note, t text, space and drag moves the board."),
+    "googleforms": ("google forms?|google formlar", "", "Google Forms: a new form is https://forms.new. The bar on the right of a question adds a question, title, picture. Publish or Send is at the top right, Questions, Responses and Settings are tabs at the top."),
+    "wordpress": ("wordpress", "", "WordPress: the menu is on the left: Posts, Media, Pages, Comments, Appearance, Plugins, Settings. Its address is the site's address with /wp-admin. Publish or Update is at the top right of the editor."),
+    "grok": ("grok", "", "Grok: the message box is in the middle or at the bottom, old chats are on the left. Address: https://grok.com."),
+    "midjourney": ("midjourney", "", "Midjourney: the prompt box is at the top, Create, Explore and Organize are on the left. Address: https://www.midjourney.com."),
+    "suno": ("suno", "", "Suno: Create is on the left, the box for the song description is next to it, the button Create under it makes the song. Address: https://suno.com/create."),
+    "elevenlabs": ("elevenlabs", "", "ElevenLabs: Text to Speech is on the left, the text goes into the big box, the voice is on the right, Generate is at the bottom, the arrow next to the result downloads it."),
+    "huggingface": ("hugging ?face", "", "Hugging Face: search at the top, Models, Datasets and Spaces next to it. A model has the tabs Model card and Files. Search address: https://huggingface.co/models?search=WORDS."),
+    "stackoverflow": ("stack ?overflow", "", "Stack Overflow: search at the top. Search address: https://stackoverflow.com/search?q=WORDS. The accepted answer has a green check mark."),
+    "gitlab": ("gitlab", "", "GitLab: a project has Code, Issues, Merge requests and Build on the left, the Code button at the top right has the clone address and the download."),
+    "docker": ("docker", "docker desktop", "Docker Desktop: Containers, Images and Volumes are on the left. In a line the triangle starts, the square stops, the bin deletes. The state of the engine is at the bottom left."),
+    "postman": ("postman", "postman", "Postman: collections are on the left, + opens a new request: choose the method, type the address, press Send. Body, Headers and Params are tabs under the address, the answer is at the bottom."),
+    "lmstudio": ("lm studio", "lm studio", "LM Studio: chat, developer server, my models and search are the icons on the left, the model is chosen at the top, the message box is at the bottom."),
+    "sharex": ("sharex", "sharex", "ShareX: Capture, Upload and After capture tasks are on the left, pictures are in the middle. Keys: ctrl+printscreen area, printscreen whole screen, shift+printscreen records the screen."),
+    "powertoys": ("powertoys", "powertoys.*", "PowerToys: tools are listed on the left, each has a switch at its top. Keys: win+shift+c color picker, win+shift+t copies text from the screen, win+ctrl+t keeps a window on top, win+shift+` window zones."),
+    "everything": ("everything search|voidtools", "everything", "Everything: type part of a file name into the box at the top, the results come at once, double click opens."),
+    "handbrake": ("handbrake", "handbrake", "HandBrake: Open Source at the top left, Preset in the middle, the target file under Save As at the bottom, Start Encode at the top."),
+    "virtualbox": ("virtualbox", "virtualbox|virtualboxvm", "VirtualBox: machines are on the left, New, Settings and Start are at the top. The right ctrl key frees the mouse, right ctrl+f full screen."),
+    "rufus": ("rufus", "rufus.*", "Rufus: Device, Boot selection with SELECT for the iso file, then START at the bottom. START erases the USB stick: never press it, the user does."),
+    "malwarebytes": ("malwarebytes", "malwarebytes|mbam", "Malwarebytes: Scan is on the start page, Detection History and Settings are in the menu. Never switch the protection off."),
+    "ghub": ("g ?hub|logitech", "lghub", "Logitech G HUB: click the picture of the device, then assignments, sensitivity (DPI) and lights are on the left. Profiles are at the top."),
+    "clipchamp": ("clipchamp", "clipchamp", "Clipchamp: Create a new video is on the home page. Import media is at the top left, the preview in the middle, the timeline at the bottom, Export at the top right. Keys: s splits, space plays."),
+    "autocad": ("autocad", "acad", "AutoCAD: tools are in the ribbon at the top, the command line is at the bottom. Type a command and press enter: line, circle, trim, offset, move, copy. esc cancels, ctrl+s saves."),
+    "sketchup": ("sketchup", "sketchup", "SketchUp: tools at the left or top. Keys: l line, r rectangle, c circle, p push/pull, m move, space select, o orbit, z zoom."),
+    "speedtest": ("speedtest|hız testi", "speedtest", "Speedtest: the big round GO button in the middle starts, download, upload and ping are shown at the top. Address: https://www.speedtest.net."),
+    "explorer": ("dosya gezgini|file explorer", "explorer", "File Explorer: places on the left, address bar and search box at the top, items in the middle need a double click. Keys: ctrl+shift+n new folder, f2 rename, alt+up parent folder."),
+    "browser": ("chrome|edge|brave|firefox|opera|vivaldi|tarayıcı|browser", "chrome|msedge|brave|firefox|opera|vivaldi", "Browser: tabs at the top, address bar under them. Keys: ctrl+t new tab, ctrl+w close tab, ctrl+shift+t reopen it, ctrl+tab next tab, ctrl+1 to ctrl+8 go to that tab, f5 reload, alt+left back, ctrl+h history, ctrl+j downloads, ctrl+f find on the page. "
+                "On a cookie notice choose the reject button."),
+}
+# İş tarifi: hangi iş için hangi düğme ya da tuş. Discord'un Türkçe adları gerçek programdan okundu.
+HOW = {
+    "discord": "Message to a person: open discord://-/channels/@me, click NAME, type TEXT into message box, press enter. Message to a channel: switch to discord, click CHANNEL, type TEXT into message box, press enter. Hang up or leave the voice channel: click Bağlantıyı Kes (Disconnect). "
+               "Microphone off or on: click Sustur (Mute), the same button does both. Sound off or on: click Sağırlaştır (Deafen). Join voice: click the voice channel. Call a person: open the chat, click Sesli Arama Başlat (Start Voice Call) or Görüntülü Arama Başlat (Start Video Call) at the top right. Answer: click Aramaya Katıl (Join Call). "
+               "Share the screen: click Ekranını Paylaş (Share Your Screen). Settings: press ctrl+comma. Go to any chat or server: press ctrl+k, type NAME, press enter. Search messages: press ctrl+f. Pinned messages, member list: buttons at the top right. Edit your last message: press up in the empty message box. "
+               "File, picture: click the + (Daha fazla mesaj seçeneği) left of the message box. Reply, react, edit, forward: buttons that appear when the mouse is over the message. Mark the server read: press shift+esc.",
+    "whatsapp": "Message: click NAME, type TEXT into message box, press enter. Call: open the chat, click Sesli arama (Voice call) or Görüntülü arama (Video call) at the top right. Hang up: click Aramayı sonlandır (End call), the red button. Microphone in a call: click Sessize al (Mute). File or picture: click Ekle (Attach), the + left of the message box. "
+                "Voice message: the microphone right of the message box. New chat: press ctrl+n. Search: press ctrl+f. Reply, forward, star, delete: right click on the message. Mute or archive a chat: right click on it in the list.",
+    "telegram": "Message: click NAME, type TEXT into message box, press enter. Call: open the chat, click the phone at the top right. Hang up: click End Call (Aramayı Bitir), the red button. File: the paper clip left of the message box. Search: press ctrl+f. Reply, forward, pin, delete: right click on the message.",
+    "messenger": "Message: click NAME, type TEXT into message box, press enter. Call: phone and camera at the top right of the chat. Hang up: the red button.",
+    "instagram": "Message: open https://www.instagram.com/direct/inbox/, click NAME, type TEXT into message box, press enter. Open a profile: open https://www.instagram.com/NAME/. Like: click Beğen (Like). Comment: type TEXT into comment box, click Paylaş (Post). Follow: click Takip Et (Follow). New post: click Oluştur (Create). Next reel: press down.",
+    "x": "Post: open https://x.com/intent/post?text=WORDS, click Post (Gönderi yayınla). Search: open https://x.com/search?q=WORDS. Profile: open https://x.com/NAME. Reply, repost, like, bookmark: the buttons under a post, from left to right. Keys: j next post, l like, n new post.",
+    "tiktok": "Search: open https://www.tiktok.com/search?q=WORDS. Profile: open https://www.tiktok.com/@NAME. Next video: press down. Sound: press m. Like: press l.",
+    "facebook": "Search: open https://www.facebook.com/search/top?q=WORDS. Like, comment, share: under the post.",
+    "spotify": "Song: open spotify:search:WORDS, click Çal (Play). Pause or play: press space. Next song: press ctrl+right. Previous: press ctrl+left. Shuffle: press ctrl+s. Repeat: press ctrl+r. Louder, quieter: press ctrl+up, press ctrl+down. Like the song: click Beğenilen Şarkılar'a Ekle (Add to Liked Songs), next to the song at the bottom left. "
+               "New playlist: press ctrl+n. Queue, lyrics and devices: buttons at the bottom right.",
+    "youtube": "Next video: press shift+n. 10 seconds back or on: press j, press l. Captions: press c. Speed: press shift+. or press shift+,. Small player: press i. Like: click Beğen (Like). Comment box: under the video. Settings with quality: the gear in the player. Trending music: open https://music.youtube.com.",
+    "netflix": "Search: open https://www.netflix.com/search?q=WORDS. Keys in a video: space pause, f full screen, m sound, left and right 10 seconds, s skip intro, esc leaves full screen.",
+    "twitch": "Channel: open https://www.twitch.tv/NAME. Search: open https://www.twitch.tv/search?term=WORDS. Chat: type TEXT into message box, press enter. Follow: click Takip Et (Follow). Keys: space pause, m sound, f full screen.",
+    "gmail": "Write: open https://mail.google.com/mail/?view=cm&to=ADDRESS&su=SUBJECT&body=TEXT, then click Gönder (Send). Search: open https://mail.google.com/mail/u/0/#search/WORDS. Reply: click Yanıtla (Reply) under the mail. Archive, delete, mark unread: icons above the mail.",
+    "outlook": "New mail: press ctrl+n. Reply: press ctrl+r. Reply to all: press ctrl+shift+r. Forward: press ctrl+f. Send: press ctrl+enter. Calendar and mail are icons on the far left.",
+    "teams": "Message: click Sohbet (Chat), click NAME, type TEXT into message box, press enter. Microphone: press ctrl+shift+m. Camera: press ctrl+shift+o. Share: press ctrl+shift+e. Raise hand: press ctrl+shift+k. Hang up: press ctrl+shift+h. Accept a voice call: press ctrl+shift+s. Decline: press ctrl+shift+d.",
+    "zoom": "Microphone: press alt+a. Camera: press alt+v. Share the screen: press alt+s. Chat: press alt+h. Raise hand: press alt+y. Leave: press alt+q. Record: press alt+r. Participants: press alt+u.",
+    "meet": "Microphone: press ctrl+d. Camera: press ctrl+e. Chat: press ctrl+alt+c. Raise hand: press ctrl+alt+h. Hang up: click Görüşmeden ayrıl (Leave call).",
+    "slack": "Message: press ctrl+k, type NAME, press enter, then type TEXT into message box, press enter. Search: press ctrl+g. Unread: press ctrl+shift+a. Threads: press ctrl+shift+t. Mark all read: press shift+esc. Microphone in a huddle: press ctrl+shift+space.",
+    "chatgpt": "Ask: type TEXT into message box, press enter. New chat: press ctrl+shift+o. File or picture: the + in the message box. Stop the answer: the square button.",
+    "steam": "Start a game: click Kütüphane (Library), click NAME, click Oyna (Play). Message a friend: open steam://open/friends, double click NAME, type TEXT into message box, press enter. Search the store: open https://store.steampowered.com/search/?term=WORDS. Update, uninstall, properties: right click on the game in the list. "
+             "Screenshot in a game: press f12. Overlay: press shift+tab. Pause downloads: the button on the Downloads page.",
+    "epic": "Free games: open https://store.epicgames.com/free-games. Search: open https://store.epicgames.com/browse?q=WORDS.",
+    "roblox": "Join a game: open https://www.roblox.com/discover/?Keyword=WORDS, click NAME, click the big Play button. Chat in a game: press /, type TEXT, press enter. Leave: press esc, press l, press enter. Reset the character: press esc, press r, press enter. Friends' games: a friend on the home page, then Join.",
+    "vscode": "New file: press ctrl+n. Open a folder: press ctrl+k, press ctrl+o. Terminal: press ctrl+shift+`. Find: press ctrl+f. Replace: press ctrl+h. Find in all files: press ctrl+shift+f. Extensions: press ctrl+shift+x. Comment a line: press ctrl+/. Split: press ctrl+\\.",
+    "word": "Print: press ctrl+p. Undo: press ctrl+z. Bold, italic, size, color, alignment, lists: buttons on the Home tab. Picture, table, page number: Insert tab. Margins, columns: Layout tab. Save as PDF: press f12, choose the type PDF.",
+    "excel": "Sum: click the cell, type =SUM(A1:A10), press enter. In a Turkish Excel the names are Turkish: =TOPLA, =ORTALAMA, =EĞER, separated by ;. Chart: select the cells, Insert tab. Filter: press ctrl+shift+l. New sheet: press shift+f11. Edit a cell: press f2.",
+    "powerpoint": "New slide: press ctrl+m. Show: press f5, from this slide: press shift+f5. Design tab: themes. Transitions and Animations have their own tabs. Save as video or PDF: File > Export.",
+    "capcut": "Split or cut the video (kes, böl) where the playhead is: switch to capcut, press ctrl+b, nothing else. Delete the part: press delete. Undo: press ctrl+z. Import: press ctrl+i. Export: press ctrl+e. Add to the timeline: the + on a media, text, sound or effect. Speed, volume, filters: panel at the top right when a clip is selected. Captions: Captions tab at the top.",
+    "obs": "Record: click Kaydı Başlat (Start Recording), stop: click Kaydı Durdur (Stop Recording). Stream: click Yayını Başlat (Start Streaming). Add a source: the + under Sources, then Display Capture, Window Capture, Game Capture or Video Capture Device. Mute: the speaker in the Audio Mixer. Folder of the recordings: File menu > Show Recordings.",
+    "photoshop": "New: press ctrl+n. Open: press ctrl+o. Deselect: press ctrl+d. New layer: press ctrl+shift+n. Copy the layer: press ctrl+j. Export: press ctrl+alt+shift+w. Brush size: press [ or press ]. Colors: press x swaps, press d black and white. Crop: press c. Zoom to fit: press ctrl+0.",
+    "blender": "Save: press ctrl+s. Undo: press ctrl+z. Copy: press shift+d. Camera view: press 0 on the number pad. Join: press ctrl+j. Search a command: press f3. Extrude in edit mode: press e. Bevel: press ctrl+b. Loop cut: press ctrl+r. Play the animation: press space. Material, modifiers and render settings: tabs of the panel at the bottom right.",
+    "paint": "Resize: press ctrl+w. Save: press ctrl+s. New: press ctrl+n. Paste a picture: press ctrl+v. Text: the A button. Fill: the bucket.",
+    "vlc": "Open a file: press ctrl+o. Next: press n. Louder, quieter: press ctrl+up, press ctrl+down. Faster, slower: press ], press [. Subtitles: press v. 10 seconds on, back: press alt+right, press alt+left. Playlist: press ctrl+l.",
+    "browser": "Private window: press ctrl+shift+n (Firefox and Edge: ctrl+shift+p, ctrl+shift+n). Bookmark: press ctrl+d. Bigger, smaller: press ctrl+plus, press ctrl+minus, normal: press ctrl+0. Print: press ctrl+p. Full screen: press f11. Clear the history: press ctrl+shift+delete opens the window, the user confirms. Extensions and settings: the ⋮ or … at the top right.",
+    "explorer": "Copy, cut, paste: press ctrl+c, press ctrl+x, press ctrl+v. Delete to the bin: press delete. Properties: press alt+enter. Select all: press ctrl+a. Address: press alt+d. Search: press ctrl+f. New window: press ctrl+n.",
+    "drive": "Upload a file: New > File upload. Share: right click on the file > Share. Rename: press n. Star: press ctrl+alt+s.",
+    "canva": "Text: press t. Undo: press ctrl+z. Download: click Paylaş (Share), click İndir (Download). New page: press ctrl+enter. Copy the element: press ctrl+d.",
+    "github": "New repository: open https://github.com/new. Find a file: press t on the repository's page. Star: the button at the top right. New issue: Issues tab, New issue.",
+    "minecraft": "Command: press / opens the chat with a slash, type COMMAND, press enter. Drop: press q. Screenshot: press f2. Coordinates: press f3. Third person: press f5. Leave: press esc, click Save and Quit to Title (Kaydet ve Ana Menüye Dön).",
+    "fortnite": "Emote: press b. Leave the match: press esc, then the door button. Ready: click Oyna (Play).",
+    "cs2": "Drop the weapon: press g. Microphone: hold k. Leave the match only if the user asks: it can cause a ban.",
+    "premiere": "Split: press ctrl+k. Undo: press ctrl+z. Save: press ctrl+s. Zoom the timeline: press = or press -. Delete and close the gap: press shift+delete.",
+    "claude": "Ask: type TEXT into message box, press enter. File: the + in the message box.",
+    "signal": "Message: click NAME, type TEXT into message box, press enter. New chat: press ctrl+n. Hang up: the red button.",
+    "trello": "New card: click Kart ekle (Add a card), type TEXT, press enter. Archive a card: press c with the mouse on it. Search: press /.",
+    "notion": "New page: press ctrl+n. Search: press ctrl+p. Heading, list, table: type / and its name, press enter. To-do box: type [] and a space.",
+}
+# Windows'un kendisi. İkisinde de aynı olanlar, sonra yalnızca o sürümde olanlar.
+SETTINGS = ("Windows settings have addresses, open them directly: ms-settings:about, display, nightlight, sound, notifications, powersleep, storagesense, multitasking, clipboard, bluetooth, printers, mousetouchpad, network-wifi, network-vpn, network-mobilehotspot, "
+            "network-airplanemode, network-proxy, personalization-background, colors (dark mode), lockscreen, themes, taskbar, personalization-start, appsfeatures, defaultapps, startupapps, dateandtime, regionlanguage, signinoptions, gaming-gamebar, gaming-gamemode, "
+            "privacy-microphone, privacy-webcam, windowsupdate, recovery, easeofaccess-display. Every address starts with ms-settings:. ")
+KEYS = "Keys: win start menu, win+d desktop, win+e files, win+i settings, win+l lock, win+v clipboard history, win+shift+s part of the screen, win+tab task view, win+arrow snaps the window, win+p second screen, alt+tab other window, alt+f4 closes the window, ctrl+shift+esc task manager. "
+WINDOWS = {10: "Windows 10: the Start button is at the far left of the taskbar with the search box next to it, clock and tray icons are at the far right, hidden icons are behind the small arrow ^. win+a opens the action center with the quick buttons (Wi-Fi, Bluetooth, focus assist), notifications are above them. "
+               "The Settings start page shows a grid of groups, inside a group the pages are on the left. Right click on the desktop shows the full menu with Display settings and Personalize. File Explorer has a ribbon with the tabs File, Home, Share and View: hidden files and file name extensions are check boxes on View. ",
+           11: "Windows 11: the Start button and the icons are in the middle of the taskbar (the user can move them to the left), the clock is at the far right. win+a or a click on the Wi-Fi, sound and battery icons opens quick settings, win+n or a click on the clock opens notifications, win+w opens widgets, win+z shows window layouts. "
+               "In the Start menu All apps is at the top right of the pinned icons, the power button at the bottom right. Settings always lists its groups on the left: System, Bluetooth & devices, Network & internet, Personalization, Apps, Accounts, Time & language, Gaming, Accessibility, Privacy & security, Windows Update. "
+               "A right click shows a short menu, Show more options (shift+f10) opens the full one. In File Explorer cut, copy, paste, rename and delete are icons at the top, New and View are next to them: View > Show has hidden items and file name extensions. Notepad and File Explorer have tabs. "}
+BUILD = sys.getwindowsversion().build
+VERSION = 11 if BUILD >= 22000 else 10
+WINDOWS_TASK = re.compile(r"(?<!\w)(?:windows|ayarlar|görev çubuğu|başlat men|bildirim merkez|hızlı ayar|duvar kağıdı|karanlık mod|koyu tema|ekran parlak|gece ışığı|başlangıç uygulama|varsayılan (?:tarayıcı|uygulama)|uçak modu|bluetooth|wi-?fi|mikrofon izn|güncelleme|"
+                          r"settings|taskbar|start menu|action center|quick settings|wallpaper|dark mode|night light|startup apps|default (?:browser|app)|airplane mode|einstellungen|paramètres|configuración|impostazioni|configurações|настройк|параметр|设置|設定)", re.I)
+PATTERN = {k: re.compile(rf"(?<!\w)(?:{names})(?!\w{{4,}})", re.I) for k, (names, _, _) in GUIDES.items()}  # "discordda", "chrome'da"
+
+# aynı düğmenin dillere göre adları; kullanıcının dediği ile ekrandaki farklı olabilir
+SAME = [set(x.split("|")) for x in (
+    "direct messages|direkt mesajlar|direkt mesajları|dm|dms|dmler|dm'ler|direktnachrichten|messages privés|mensajes directos|messaggi diretti|mensagens diretas|личные сообщения|私信|ダイレクトメッセージ",
+    "search|ara|arama|suche|suchen|rechercher|recherche|buscar|cerca|pesquisar|поиск|搜索|検索",
+    "settings|ayarlar|kullanıcı ayarları|user settings|einstellungen|paramètres|ajustes|configuración|impostazioni|configurações|настройки|设置|設定",
+    "library|kütüphane|kitaplığın|your library|bibliothek|bibliothèque|biblioteca|библиотека|库|ライブラリ",
+    "liked songs|beğenilen şarkılar|lieblingssongs|titres likés|canciones que te gustan|brani che ti piacciono|músicas curtidas|любимые треки",
+    "play|oyna|çal|oynat|spielen|abspielen|jouer|lecture|jugar|reproducir|gioca|riproduci|jogar|играть|слушать|再生|プレイ|播放",
+    "messages|mesajlar|nachrichten|mensajes|messaggi|mensagens|сообщения|消息|メッセージ",
+    "notifications|bildirimler|benachrichtigungen|notificaciones|notifiche|notificações|уведомления|通知",
+    "new project|yeni proje|neues projekt|nouveau projet|nuevo proyecto|nuovo progetto|novo projeto|новый проект|新建项目|新規プロジェクト",
+    "export|dışa aktar|exportieren|exporter|exportar|esporta|экспорт|导出|エクスポート",
+    "start recording|kaydı başlat|kayda başla|aufnahme starten|démarrer l'enregistrement|iniciar grabación|avvia registrazione|iniciar gravação|начать запись|开始录制|録画開始",
+    "subscribe|abone ol|abonnieren|s'abonner|suscribirse|suscribirme|iscriviti|inscrever-se|подписаться|订阅|チャンネル登録",
+    "like|beğen|bu videoyu beğen|gefällt mir|j'aime|me gusta|mi piace|curtir|gostei|нравится|赞|高評価",
+    "compose|oluştur|schreiben|nouveau message|redactar|scrivi|escrever|написать|写邮件|作成",
+    "send|gönder|senden|envoyer|enviar|invia|отправить|发送|送信",
+    # en, tr, de, fr, es, it, pt, ru, zh, ja
+    "disconnect|bağlantıyı kes|end call|leave call|hang up|aramayı bitir|aramayı sonlandır|aramadan ayrıl|görüşmeden ayrıl|trennen|anruf beenden|auflegen|se déconnecter|déconnexion|raccrocher|quitter l'appel|desconectar|finalizar llamada|colgar|disconnetti|termina chiamata|riaggancia|encerrar chamada|desligar|отключиться|завершить звонок|断开连接|结束通话|切断|通話を終了",
+    "deafen|sağırlaştır|ein- und ausgabe deaktivieren|taub schalten|mettre en sourdine|ensordecer|disattiva l'audio|ensurdecer|откл. звук|耳机静音|拒听|スピーカーミュート",
+    "start voice call|voice call|audio call|sesli arama başlat|sesli arama|sprachanruf starten|sprachanruf|démarrer un appel vocal|appel vocal|iniciar llamada de voz|llamada de voz|avvia chiamata vocale|chiamata vocale|iniciar chamada de voz|chamada de voz|начать голосовой звонок|аудиозвонок|开始语音通话|语音通话|音声通話を開始|音声通話",
+    "start video call|video call|görüntülü arama başlat|görüntülü arama|videoanruf starten|videoanruf|démarrer un appel vidéo|appel vidéo|iniciar videollamada|videollamada|avvia videochiamata|videochiamata|iniciar chamada de vídeo|chamada de vídeo|начать видеозвонок|видеозвонок|开始视频通话|视频通话|ビデオ通話を開始|ビデオ通話",
+    "join call|aramaya katıl|anruf beitreten|rejoindre l'appel|unirse a la llamada|unisciti alla chiamata|entrar na chamada|присоединиться к звонку|加入通话|通話に参加",
+    "share your screen|share screen|ekranını paylaş|ekran paylaş|ekranı paylaş|bildschirm teilen|bildschirm übertragen|partager ton écran|partager l'écran|comparte tu pantalla|compartir pantalla|condividi il tuo schermo|condividi schermo|compartilhar sua tela|compartilhar tela|демонстрация экрана|показать экран|共享屏幕|共享您的屏幕|画面を共有",
+    "user settings|kullanıcı ayarları|benutzereinstellungen|paramètres utilisateur|ajustes de usuario|impostazioni utente|configurações de usuário|настройки пользователя|用户设置|ユーザー設定",
+    "pinned messages|sabitlenmiş mesajlar|angeheftete nachrichten|messages épinglés|mensajes fijados|messaggi fissati|mensagens fixadas|закреплённые сообщения|已固定消息|ピン留めされたメッセージ",
+    "reply|yanıtla|antworten|répondre|responder|rispondi|ответить|回复|返信",
+    "forward|ilet|weiterleiten|transférer|reenviar|inoltra|encaminhar|переслать|转发|転送",
+    "attach|dosya ekle|anhängen|joindre|adjuntar|allega|anexar|прикрепить|附件|添付",
+    "stop recording|kaydı durdur|aufnahme beenden|arrêter l'enregistrement|detener grabación|termina registrazione|parar gravação|остановить запись|停止录制|録画終了",
+    "start streaming|yayını başlat|stream starten|commencer le streaming|iniciar transmisión|avvia la diretta|iniciar transmissão|начать трансляцию|开始直播|配信開始",
+    "save|kaydet|speichern|enregistrer|sauvegarder|guardar|salva|salvar|сохранить|保存|儲存",
+    "save as|farklı kaydet|speichern unter|enregistrer sous|guardar como|salva con nome|salvar como|сохранить как|另存为|名前を付けて保存",
+    "open|aç|öffnen|ouvrir|abrir|apri|открыть|打开|開く",
+    "close|kapat|schließen|fermer|cerrar|chiudi|fechar|закрыть|关闭|閉じる",
+    "cancel|iptal|vazgeç|abbrechen|annuler|cancelar|annulla|отмена|取消|キャンセル",
+    "ok|tamam|aceptar|确定|ок",
+    "yes|evet|ja|oui|sí|sì|sim|да|是|はい",
+    "no|hayır|nein|non|não|нет|否|いいえ",
+    "next|ileri|sonraki|weiter|nächster|suivant|siguiente|avanti|successivo|próximo|avançar|далее|следующий|下一步|次へ",
+    "back|geri|zurück|retour|précédent|atrás|indietro|voltar|назад|返回|後退|戻る",
+    "delete|sil|löschen|supprimer|eliminar|borrar|elimina|excluir|удалить|删除|削除",
+    "edit|düzenle|bearbeiten|modifier|editar|modifica|изменить|правка|编辑|編集",
+    "copy|kopyala|kopieren|copier|copiar|copia|копировать|复制|コピー",
+    "paste|yapıştır|einfügen|coller|pegar|incolla|colar|вставить|粘贴|貼り付け",
+    "cut|kes|ausschneiden|couper|cortar|taglia|recortar|вырезать|剪切|切り取り",
+    "rename|yeniden adlandır|umbenennen|renommer|cambiar nombre|rinomina|renomear|переименовать|重命名|名前の変更",
+    "share|paylaş|teilen|freigeben|partager|compartir|condividi|compartilhar|поделиться|分享|共享|共有",
+    "download|indir|herunterladen|télécharger|descargar|scarica|baixar|скачать|下载|ダウンロード",
+    "downloads|indirilenler|téléchargements|descargas|download|загрузки|下载内容|ダウンロード",
+    "upload|yükle|karşıya yükle|hochladen|importer|subir|carica|enviar arquivo|загрузить|上传|アップロード",
+    "install|yükle|kur|installieren|installer|instalar|installa|установить|安装|インストール",
+    "update|güncelle|güncelleştir|aktualisieren|mettre à jour|actualizar|aggiorna|atualizar|обновить|更新|アップデート",
+    "sign in|log in|login|giriş yap|oturum aç|anmelden|einloggen|se connecter|connexion|iniciar sesión|accedi|entrar|fazer login|войти|登录|ログイン|サインイン",
+    "home|ana sayfa|giriş|start|startseite|accueil|inicio|página inicial|início|главная|主页|首页|ホーム",
+    "file|dosya|datei|fichier|archivo|file|arquivo|файл|文件|ファイル",
+    "insert|ekle|einfügen|insertion|insertar|inserisci|inserir|вставка|插入|挿入",
+    "view|görünüm|ansicht|affichage|ver|vista|visualizza|exibir|вид|查看|视图|表示",
+    "add|ekle|hinzufügen|ajouter|añadir|agregar|aggiungi|adicionar|добавить|添加|追加",
+    "import|içe aktar|importieren|importer|importar|importa|импорт|импортировать|导入|読み込み|インポート",
+    "blank document|boş belge|leeres dokument|document vierge|documento en blanco|documento vuoto|documento em branco|новый документ|空白文档|白紙の文書",
+    "blank workbook|boş çalışma kitabı|leere arbeitsmappe|nouveau classeur|libro en blanco|cartella di lavoro vuota|pasta de trabalho em branco|пустая книга|空白工作簿|空白のブック",
+    "new|yeni|neu|nouveau|nuevo|nuovo|novo|создать|новый|新建|新規|新規作成",
+    "new chat|yeni sohbet|neuer chat|nouveau chat|nouvelle discussion|nuevo chat|nuova chat|novo chat|новый чат|新聊天|新建聊天|新しいチャット",
+    "new tab|yeni sekme|neuer tab|nouvel onglet|nueva pestaña|pestaña nueva|nuova scheda|nova guia|новая вкладка|新标签页|新しいタブ",
+    "pause|duraklat|pausieren|pausar|pausa|metti in pausa|приостановить|пауза|暂停|一時停止",
+    "stop|durdur|stopp|anhalten|arrêter|detener|interrompi|parar|остановить|停止",
+    "mute|sustur|sessize al|sesi kapat|mikrofonu kapat|stummschalten|stumm|couper le micro|désactiver le son|silenciar|disattiva audio|desativar som|ativar mudo|выключить звук|откл. микрофон|静音|ミュート",
+    "unmute|susturmayı kaldır|sesi aç|mikrofonu aç|stummschaltung aufheben|réactiver le micro|activar sonido|attiva audio|ativar som|включить звук|取消静音|ミュート解除",
+    "full screen|fullscreen|tam ekran|vollbild|plein écran|pantalla completa|schermo intero|tela cheia|полноэкранный режим|во весь экран|全屏|全画面表示|全画面",
+    "maximize|ekranı kapla|maximieren|agrandir|maximizar|ingrandisci|развернуть|最大化",
+    "minimize|simge durumuna küçült|minimieren|réduire|minimizar|riduci a icona|свернуть|最小化",
+    "restore|önceki boyut|geri yükle|wiederherstellen|restaurer|restaurar|ripristina|восстановить|还原|元に戻す (縮小)",
+    "profile|profil|perfil|profilo|профиль|个人资料|プロフィール",
+    "friends|arkadaşlar|freunde|amis|amigos|amici|друзья|好友|フレンド",
+    "store|mağaza|shop|boutique|magasin|tienda|negozio|loja|магазин|商店|ストア",
+    "comment|yorum yap|yorumlar|comments|kommentieren|kommentare|commenter|comentar|commenta|комментировать|评论|コメント",
+    "follow|takip et|folgen|suivre|seguir|segui|подписаться|关注|フォローする|フォロー",
+    "join|katıl|toplantıya katıl|beitreten|rejoindre|unirse|partecipa|entra|participar|присоединиться|войти|加入|参加",
+    "leave|ayrıl|verlassen|quitter|salir|esci|abbandona|sair|выйти|离开|退出",
+    "accept|kabul et|akzeptieren|annehmen|accepter|aceptar|accetta|aceitar|принять|接受|同意する",
+    "reject|reject all|decline|reddet|tümünü reddet|ablehnen|alle ablehnen|refuser|tout refuser|rechazar|rechazar todo|rifiuta|rifiuta tutto|rejeitar|rejeitar tudo|отклонить|отклонить все|拒绝|全部拒绝|拒否|すべて拒否",
+    "apply|uygula|übernehmen|appliquer|aplicar|applica|применить|应用|適用",
+    "print|yazdır|drucken|imprimer|imprimir|stampa|печать|打印|印刷",
+    "undo|geri al|rückgängig|annuler|deshacer|annulla|desfazer|отменить|撤销|元に戻す",
+    "start|başlat|starten|démarrer|iniciar|inicio|avvia|пуск|запустить|начать|开始|スタート",
+    "dark|koyu|dunkel|sombre|oscuro|scuro|escuro|тёмный|темная|深色|ダーク",
+    "light|açık|hell|clair|claro|chiaro|светлый|светлая|浅色|ライト",
+    "more|daha fazla|mehr|plus|más|altro|mais|ещё|еще|更多|その他",
+    "menu|menü|menú|меню|菜单|メニュー")]
+
+APP_ADDRESS = re.compile(r"(?:discord://-/channels/@me|spotify:(?:search:[^\\/\"]+|collection:tracks)|steam://open/[a-z]+)$", re.I)
+
+
+def text(k):
+    return GUIDES[k][2] + (" " + HOW[k] if k in HOW else "")
+
+
+def for_task(task):
+    """İşte adı geçen programların kılavuzları, en çok iki tane."""
+    hits = [k for k, p in PATTERN.items() if p.search(task)]
+    hits = [k for k in hits if k != "browser"] or hits
+    out = [text(k) for k in hits[:2]]
+    if WINDOWS_TASK.search(task) and not [k for k in hits if k not in ("browser", "explorer")]:  # "discord ayarları" Windows ayarı değil
+        out = [WINDOWS[VERSION] + SETTINGS + KEYS, *out[:1]]
+    return "\n".join(out)
+
+
+def for_window(title, exe=""):
+    """Öndeki pencerenin kılavuzu. Şarkı çalarken Spotify'ın başlığında adı yazmaz, o yüzden önce sürece bakılır."""
+    if exe.lower() == "systemsettings" or exe.lower() == "applicationframehost" and title.lower() in same("settings"):
+        return WINDOWS[VERSION] + SETTINGS
+    if exe.lower() == "explorer" and title in ("", "Program Manager"):  # masaüstü
+        return WINDOWS[VERSION]
+    app = next((k for k, (_, stems, _) in GUIDES.items() if stems and re.fullmatch(stems, exe, re.I)), "")
+    if app in ("", "browser"):  # tarayıcıda site, mağaza uygulamasında program adı başlığın sonunda
+        parts = [p.strip() for p in re.split(r" [-–—|/•] ", title)][-3:]
+        app = next((k for p in reversed(parts) for k in GUIDES if k != "browser" and PATTERN[k].fullmatch(p)), app)
+    return text(app) if app else ""
+
+
+def same(name):
+    """Bu ad ve bilinen eş anlamlıları. Bir sözcük iki anlamda olabilir (kapat: close, off), ikisi de sayılır."""
+    return {name}.union(*(s for s in SAME if name in s))
