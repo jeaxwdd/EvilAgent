@@ -925,6 +925,48 @@ def test_other_site():
         tools.screen.items = keep
 
 
+def test_update():
+    import json
+    import tempfile
+    from pathlib import Path
+    import update
+    keep = update.ROOT, update.download, dict(update.found)
+    root = Path(tempfile.mkdtemp())
+    (root / "app").mkdir()
+    told = {"version": "1.10.3.5", "sha256": "a" * 64}
+
+    def fetch(url, dest, **k):
+        dest = root / "info.json"
+        dest.write_text(json.dumps(told))
+        return dest
+    try:
+        update.ROOT, update.download = root, fetch
+        for mine, want in ((None, False), ("1.10.3.5", False), ("1.11.0.0", False), ("1.9.300.900", True)):  # None: proje klasörü
+            update.found.clear()
+            if mine:
+                (root / "app" / "build.txt").write_text(mine)
+            update.check()
+            assert bool(update.found) is want, mine
+        told["sha256"] = "bad"
+        update.found.clear()
+        update.check()
+        assert not update.found
+    finally:
+        update.ROOT, update.download = keep[:2]
+        update.found.clear()
+        update.found.update(keep[2])
+
+
+def test_two_currencies():
+    import web
+    keep = web.money
+    try:
+        web.money = lambda q, lang: ["rate"]
+        assert "rate" in web.search("100 dollars to euros")
+    finally:
+        web.money = keep
+
+
 def test_texts():
     import re
     from common import I18N

@@ -267,7 +267,7 @@ def search(query, kind="", lang=""):
     elif kind == "weather":
         out = weather(query, lang)
     else:
-        out = money(query, lang) if kind == "money" else []
+        out = money(query, lang) if kind == "money" or not kind and len(codes(query)) > 1 else []
         if not out and MATCH.search(query):
             out = news(MATCH.sub(" ", query), lang)
         if not out:

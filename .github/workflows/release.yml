@@ -1,0 +1,20 @@
+# git tag v1.4 && git push origin v1.4  opens a release with the setup file of that commit
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (echo "Download \`EvilAgentSetup.exe\` below and open it. Windows 10 or 11, about 15 GB of free space."; echo
+           git log -1 --format=%b | grep -v '^Co-Authored-By' ; echo
+           echo "Website: https://jeaxtech.org/apps/evilagent"; echo
+           echo "SHA-256: \`$(sha256sum EvilAgentSetup.exe | cut -d' ' -f1)\`") > notes.md
+          gh release create "$GITHUB_REF_NAME" EvilAgentSetup.exe --title "Evil Agent ${GITHUB_REF_NAME#v}" --notes-file notes.md

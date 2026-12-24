@@ -227,7 +227,7 @@ class Setup : Form
         }
         if (closing) return;
         Say(T("x_open"));
-        var info = Info(Path.Combine(rt, @"env\Scripts\pythonw.exe"), "-E \"" + Path.Combine(root, @"app\setup.py") + "\"", 0);
+        var info = Info(Path.Combine(rt, @"env\Scripts\pythonw.exe"), "-E \"" + Path.Combine(root, @"app\setup.py") + "\"" + (Array.IndexOf(args, "/U") >= 0 ? " --update" : ""), 0);
         info.RedirectStandardOutput = info.RedirectStandardError = false;
         info.StandardOutputEncoding = info.StandardErrorEncoding = null;  // yönlendirme yokken dolu kalırsa Start hata veriyor
         Process.Start(info);

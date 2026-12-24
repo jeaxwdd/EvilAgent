@@ -175,6 +175,8 @@
 "d_delchats": ["Delete all chats", "Bütün sohbetleri sil", "Alle Chats löschen", "Supprimer toutes les discussions", "Eliminar todos los chats", "Elimina tutte le chat", "Excluir todas as conversas", "Удалить все чаты", "删除所有对话", "すべての会話を削除"],
 "d_delshots": ["Delete screenshots", "Görüntüleri sil", "Screenshots löschen", "Supprimer les captures", "Eliminar capturas", "Elimina schermate", "Excluir capturas", "Удалить снимки", "删除截图", "スクリーンショットを削除"],
 "d_folder": ["Open folder", "Klasörü aç", "Ordner öffnen", "Ouvrir le dossier", "Abrir carpeta", "Apri cartella", "Abrir pasta", "Открыть папку", "打开文件夹", "フォルダーを開く"],
+"u_ready": ["Update ready. Click to install", "Güncelleme hazır. Kurmak için tıkla", "Update bereit. Zum Installieren klicken", "Mise à jour prête. Cliquez pour installer", "Actualización lista. Haz clic para instalar", "Aggiornamento pronto. Clicca per installare", "Atualização pronta. Clique para instalar", "Обновление готово. Нажмите, чтобы установить", "更新已就绪，点击安装", "更新の準備ができました。クリックでインストール"],
+"u_going": ["Updating, {x}%", "Güncelleniyor, %{x}", "Wird aktualisiert, {x} %", "Mise à jour, {x} %", "Actualizando, {x} %", "Aggiornamento, {x}%", "Atualizando, {x}%", "Обновление, {x}%", "正在更新，{x}%", "更新中 {x}%"],
 "a_version": ["Version", "Sürüm", "Version", "Version", "Versión", "Versione", "Versão", "Версия", "版本", "バージョン"],
 "a_model": ["Model", "Model", "Modell", "Modèle", "Modelo", "Modello", "Modelo", "Модель", "模型", "モデル"],
 "a_card": ["Graphics card", "Ekran kartı", "Grafikkarte", "Carte graphique", "Tarjeta gráfica", "Scheda grafica", "Placa de vídeo", "Видеокарта", "显卡", "グラフィックカード"],

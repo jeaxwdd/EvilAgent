@@ -12,7 +12,7 @@ Bilgisayarında internetsiz çalışan yapay zekâ ajanı. Her bilgisayarda ayn�
 
 ## Kurulum
 
-**[EvilAgentSetup.exe dosyasını indir](https://github.com/jeaxwdd/EvilAgent/raw/main/EvilAgentSetup.exe)**
+**[EvilAgentSetup.exe dosyasını indir](https://github.com/jeaxwdd/EvilAgent/releases/latest/download/EvilAgentSetup.exe)**
 
 1. `EvilAgentSetup.exe` dosyasına çift tıkla.
 2. Dilini seç (10 dil var, varsayılan İngilizce).
@@ -166,9 +166,15 @@ Paylaşırken yalnızca `EvilAgentSetup.exe` yeterli. `app` içinde bir şey de�
 
 Kaldırmak için klasörü ve masaüstü kısayolunu sil.
 
+## Güncelleme
+
+jeaxtech.org sitesine yeni sürüm konunca Ayarlar düğmesinin üstünde sarı "Güncelleme hazır" düğmesi çıkar. Tıklayınca program kurulum dosyasını indirir, denetler, kendi dosyalarını yeniler ve yeniden açılır. Sohbetler, hafıza ve model yerinde kalır. Yeni sürüm denetimi günde birkaç kez yapılır.
+
+Yeni sürüm yayınlamak için: `build/build.ps1` ile kurulum dosyasını üret, sonra site klasöründe `npm run yayinla` çalıştır. Sürüm numarası her derlemede kendiliğinden artar. Proje klasöründen çalışan kopya kendini güncellemez, böylece üzerinde çalıştığın kod silinmez.
+
 ## Lisanslar
 
-Gemma 4: Apache 2.0. DeskDive: MIT ya da Apache 2.0. llama.cpp: MIT. Heretic: AGPL-3.0, değiştirilmeden ayrı süreçte çalışır.
+Evil Agent kodu: [MIT](../LICENSE). Gemma 4: Apache 2.0. DeskDive: MIT ya da Apache 2.0. llama.cpp: MIT. Heretic: AGPL-3.0, değiştirilmeden ayrı süreçte çalışır.
 
 ## Konuşarak yazma
 

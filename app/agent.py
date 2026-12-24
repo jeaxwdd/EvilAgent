@@ -18,6 +18,7 @@ import extras
 import launch
 import memory
 import tools
+import update
 import web
 from common import (CATALOG, DATA, NO_WINDOW, Engine, Handler, Presence, UserError, local_open, log_error, message_box, model_path,
                     model_ready, open_window, save_json, serve, t)
@@ -1153,9 +1154,17 @@ def write_facts(msgs, cancel):
 memory.write = write_facts
 
 
+def occupied():
+    return bool(busy.locked() or job.state["running"] or extras.timers or memory.state["running"])
+
+
+def post_update(h, b):
+    return post_quit(h, b) if update.install(occupied) else {"ok": False}
+
+
 def post_quit(h, b):
     """Program güncellenmiş ve yeniden açılıyor: boştaysa yerini yenisine bırakır."""
-    if busy.locked() or job.state["running"] or extras.timers or memory.state["running"]:
+    if occupied():
         return {"ok": False}
     for hwnd in own_window(9):
         ctypes.windll.user32.PostMessageW(ctypes.c_void_p(hwnd), 0x10, 0, 0)
@@ -1166,7 +1175,7 @@ def post_quit(h, b):
 def get_state(h, q):
     s = settings()
     st = "loading" if loading["on"] else "ready" if engine.alive() else "heretic" if job.blocks_chat() else "off"
-    return {"engine": st, "error": loading["error"], **s, "label": CATALOG["gemma"]["label"], "chats": list_chats(), "home": str(Path.home()), "meet": memory.state["running"] or not memory.load()["scanned"]}
+    return {"engine": st, "error": loading["error"], **s, "label": CATALOG["gemma"]["label"], "update": update.state(), "chats": list_chats(), "home": str(Path.home()), "meet": memory.state["running"] or not memory.load()["scanned"]}
 
 
 PICK = """
@@ -1274,7 +1283,7 @@ class Agent(Handler):
     get_routes = {"/api/state": get_state, "/api/chat": get_chat, "/api/heretic": get_heretic, "/api/text": common.get_text, "/api/shot": get_shot, "/api/info": get_info, "/api/find": get_find, "/api/memory": get_memory}
     post_routes = {"/api/chat": post_chat, "/api/approve": post_approve, "/api/stop": post_stop, "/api/delete": post_delete,
                    "/api/pick": post_pick, "/api/heretic": post_heretic, "/api/settings": post_settings, "/api/wake": post_wake, "/api/clean": post_clean, "/api/folder": post_folder,
-                   "/api/rename": post_rename, "/api/memory": post_memory, "/api/quit": post_quit, "/api/drop": post_drop, "/api/hear": post_hear,
+                   "/api/rename": post_rename, "/api/memory": post_memory, "/api/quit": post_quit, "/api/update": post_update, "/api/drop": post_drop, "/api/hear": post_hear,
                    "/api/ping": presence.ping, "/api/bye": presence.bye}
 
 
@@ -1328,6 +1337,7 @@ def main():
     launch.warm()
     threading.Thread(target=warm_up, daemon=True).start()
     threading.Thread(target=hotkey, daemon=True).start()
+    threading.Thread(target=update.watch, daemon=True).start()
     open_window(srv.url)
     try:
         presence.wait()

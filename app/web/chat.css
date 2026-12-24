@@ -23,6 +23,9 @@ aside { background: #160819; padding: 16px 12px 12px; display: flex; flex-direct
 .mtext b { display: block; font: 400 15px/1.35 var(--display); }
 .mtext span { font-size: 13px; color: var(--dim); }
 .credit { padding: 12px 6px 0; text-align: center; }
+#update { justify-content: center; font-weight: 600; background: var(--sulphur); color: #2a1206; }
+#update:hover:not(:disabled) { background: var(--sulphur); filter: brightness(1.07); }
+#update:disabled { opacity: 1; }
 .lamp { width: 10px; height: 10px; border-radius: 50%; background: var(--dim); flex: none; }
 .lamp.ready { background: var(--moss); box-shadow: 0 0 10px var(--moss); }
 .lamp.loading, .lamp.heretic { background: var(--amber); animation: lamp 1s ease-in-out infinite alternate; }

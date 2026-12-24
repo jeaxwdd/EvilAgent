@@ -53,7 +53,7 @@ HERETIC_URL = f"https://codeload.github.com/p-e-w/heretic/zip/{HERETIC_COMMIT}"
 
 
 _GEMMA = {"repo": "unsloth/gemma-4-E4B-it-GGUF", "rev": "bfc15c382204943c3a8fff0c750b94ae2364d7a3"}
-VERSION = "1.2"
+VERSION = "1.3"
 CATALOG = {
     "gemma": {**_GEMMA, "label": "Evil Agent", "file": "gemma-4-E4B-it-Q4_K_M.gguf", "size": 4977171584,
               "sha": "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",

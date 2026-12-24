@@ -27,6 +27,10 @@ function paint() {
   b.setAttribute("aria-label", t(streaming ? "c_stop" : "c_send"));
   b.disabled = !streaming && st.engine === "heretic";
   $("mkind").textContent = st.label || "";
+  const up = st.update, going = up && up.pct !== null;
+  $("update").hidden = !up;
+  $("update").disabled = !!going;
+  $("update").textContent = going ? t("u_going", up.pct) : t("u_ready");
   if (document.activeElement !== $("mode")) $("mode").value = st.mode || "auto";
   if (!$("ctitle").firstElementChild) $("ctitle").textContent = chatTitle;
   $("rename").hidden = $("export").hidden = !chatId || streaming;
@@ -44,6 +48,8 @@ async function refresh() {
   paint();
 }
 setInterval(() => document.hidden || refresh(), 2500);
+
+$("update").onclick = () => { $("update").disabled = true; api("update", {}).catch(e => toast(e.message)).finally(refresh); };
 
 function toast(say) {
   const box = $("toast");
@@ -390,7 +396,7 @@ async function send(again) {
       paint();
     } else if (e.t === "result") {
       asking = false;
-      stick(() => { finishTool(tools[e.id], e); body.append(dots); dots.hidden = false; });
+      stick(() => { if (tools[e.id]) finishTool(tools[e.id], e); body.append(dots); dots.hidden = false; });
       paint();
     } else if (e.t === "error") { failed = true; toast(e.text); }
   };

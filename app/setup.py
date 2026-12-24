@@ -274,6 +274,12 @@ def post_lang(h, b):
     return common.get_text(h, b)
 
 
+def stale():
+    """Yeni sürüm başka bir motor, model ya da DeskDive istiyor mu?"""
+    marks = {LLAMA_DIR / "ready.txt": LLAMA_TAG, desk.EXE.with_name("ready.txt"): DESKDIVE_TAG}
+    return not all(common.model_ready(k) for k in CATALOG) or any(f.exists() and f.read_text() != tag for f, tag in marks.items())
+
+
 def post_launch(h, b):
     subprocess.Popen([str(ENV_PY.with_name("pythonw.exe")), "-E", str(ROOT / "app" / "agent.py")], cwd=ROOT)
     return {}
@@ -291,6 +297,9 @@ if __name__ == "__main__":
             message_box(t("e_running"))
             sys.exit(1)
         DATA.mkdir(exist_ok=True)
+        if "--update" in sys.argv and not stale():  # yalnızca kod değişti: kurulum ekranına gerek yok
+            post_launch(None, None)
+            sys.exit()
         srv = serve(Setup)
         if "--auto" in sys.argv:  # penceresiz kurulum ve test için
             work()

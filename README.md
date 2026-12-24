@@ -6,9 +6,9 @@
 
 <a href="README.md"><img alt="English" height="28" src="https://img.shields.io/badge/English-a33bb0?style=for-the-badge"></a> <a href="docs/README.tr.md"><img alt="Türkçe" height="28" src="https://img.shields.io/badge/T%C3%BCrk%C3%A7e-30363d?style=for-the-badge"></a>
 
-![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011-6366f1?style=flat-square) ![Runs locally](https://img.shields.io/badge/AI-runs%20on%20your%20PC-a33bb0?style=flat-square) ![10 languages](https://img.shields.io/badge/languages-10-f59e0b?style=flat-square) [![Website](https://img.shields.io/badge/jeaxtech.org-website-10b981?style=flat-square)](https://jeaxtech.org/apps/evilagent)
+![Windows 10 / 11](https://img.shields.io/badge/Windows-10%20%2F%2011-6366f1?style=flat-square) ![Runs locally](https://img.shields.io/badge/AI-runs%20on%20your%20PC-a33bb0?style=flat-square) ![10 languages](https://img.shields.io/badge/languages-10-f59e0b?style=flat-square) [![MIT licence](https://img.shields.io/badge/licence-MIT-22c55e?style=flat-square)](LICENSE) [![Website](https://img.shields.io/badge/jeaxtech.org-website-10b981?style=flat-square)](https://jeaxtech.org/apps/evilagent)
 
-<a href="https://github.com/jeaxwdd/EvilAgent/raw/main/EvilAgentSetup.exe"><img alt="Download for Windows" height="46" src="https://img.shields.io/badge/Download%20for%20Windows-0078d4?style=for-the-badge"></a>
+<a href="https://github.com/jeaxwdd/EvilAgent/releases/latest/download/EvilAgentSetup.exe"><img alt="Download for Windows" height="46" src="https://img.shields.io/badge/Download%20for%20Windows-0078d4?style=for-the-badge"></a>
 
 </div>
 
@@ -17,6 +17,8 @@ Evil Agent is a local AI agent for Windows. It chats, controls your apps with th
 <p align="center"><img src="docs/media/desk.webp" alt="The Evil Agent window" width="85%"></p>
 
 ## See it work
+
+<img src="docs/media/demo.webp" width="100%" alt="Evil Agent answering what it can do, checking the weather and the euro rate, and writing a Python function">
 
 <table>
 <tr>
@@ -82,7 +84,7 @@ Language models often refuse requests, sometimes for no good reason. Evil Agent 
 
 ## Install
 
-1. Download [EvilAgentSetup.exe](https://github.com/jeaxwdd/EvilAgent/raw/main/EvilAgentSetup.exe) and open it. The file has no paid certificate, so if SmartScreen warns you choose **More info**, then **Run anyway**.
+1. Download [EvilAgentSetup.exe](https://github.com/jeaxwdd/EvilAgent/releases/latest/download/EvilAgentSetup.exe) and open it. The file has no paid certificate, so if SmartScreen warns you choose **More info**, then **Run anyway**.
 2. Choose your language and start the setup. It downloads the model and its parts (about 6 GB for the model). If the connection drops, run it again and it continues.
 3. Open **Evil Agent** from the desktop. `Win+Shift+E` shows and hides it.
 
@@ -93,6 +95,10 @@ Language models often refuse requests, sometimes for no good reason. Evil Agent 
 | Graphics | A card with 6 GB or more is recommended. It works without one, but slowly |
 | Storage | About 15 GB free, 20 GB with an NVIDIA card |
 | Internet | For the setup and for web search |
+
+### Updates
+
+When a new version is on jeaxtech.org, a yellow **Update ready** button appears above Settings. Click it: Evil Agent downloads the setup file, checks it, replaces its own files and opens again. Your chats, memory and the AI model stay.
 
 ## Things to say
 
@@ -137,6 +143,7 @@ Build the setup file: `powershell -ExecutionPolicy Bypass -File build/build.ps1`
 
 - Chats, recordings, screenshots and memory stay in the `data` folder on your PC. Do not share that folder.
 - A web search sends only the search words, to public sources. You can turn it off in Settings.
+- It asks jeaxtech.org if there is a new version. An update installs only when you click it.
 - The first scan looks at app, folder and project names, file types and hardware. It does not open your files, browser history or passwords, and you can skip it.
 - Move the mouse or press a key to pause it, press `Esc` twice to stop.
 
@@ -145,6 +152,10 @@ Build the setup file: `powershell -ExecutionPolicy Bypass -File build/build.ps1`
 - Two opposite jobs in one sentence, such as "open Chrome and close it", can fail. Write them separately.
 - Web search uses free sources, not the whole web, so product questions often find nothing.
 - App names in speech can be misspelled. Read the text before you send it.
+
+## Licence
+
+The code of Evil Agent is under the [MIT licence](LICENSE): use it, change it and share it. The model and the other parts below keep their own licences.
 
 ## Credits
 
